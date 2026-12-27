@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Booking Details - VITACITY</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .qr-container img {
+            width: 250px;
+            height: 250px;
+        }
+    </style>
+    <script src="/VITACITY/public/assets/js/security.js"></script>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-5xl mx-auto space-y-6">
+        <header class="glass-card rounded-2xl p-6 flex items-center justify-between">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800">Booking Details</h1>
+                <p class="text-sm text-gray-600">View your booking QR and scan at the parking slot to start parking.</p>
+            </div>
+            <a href="dashboard.html" class="px-4 py-2 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition">
+                <i class="fas fa-arrow-left mr-2"></i>Back
+            </a>
+        </header>
+
+        <main class="grid md:grid-cols-2 gap-6">
+            <section class="glass-card rounded-2xl p-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">
+                    <i class="fas fa-receipt mr-2 text-indigo-600"></i>Booking Information
+                </h2>
+                <div class="space-y-3 text-sm">
+                    <div class="flex justify-between"><span class="text-gray-600">Booking ID</span><span id="booking-id" class="font-semibold text-gray-800">-</span></div>
+                    <div class="flex justify-between"><span class="text-gray-600">Booking Code</span><span id="booking-code" class="font-semibold text-gray-800">-</span></div>
+                    <div class="flex justify-between"><span class="text-gray-600">Zone</span><span id="booking-zone" class="font-semibold text-gray-800">-</span></div>
+                    <div class="flex justify-between"><span class="text-gray-600">Slot Number</span><span id="booking-slot" class="font-semibold text-gray-800">-</span></div>
+                    <div class="flex justify-between"><span class="text-gray-600">Vehicle Number</span><span id="booking-vehicle" class="font-semibold text-gray-800">-</span></div>
+                    <div class="flex justify-between"><span class="text-gray-600">Vehicle Type</span><span id="booking-vehicle-type" class="font-semibold text-gray-800">-</span></div>
+                    <div class="flex justify-between"><span class="text-gray-600">Model</span><span id="booking-vehicle-model" class="font-semibold text-gray-800">-</span></div>
+                    <div class="flex justify-between"><span class="text-gray-600">Color</span><span id="booking-vehicle-color" class="font-semibold text-gray-800">-</span></div>
+                    <div class="flex justify-between"><span class="text-gray-600">Start Time</span><span id="booking-start" class="font-semibold text-gray-800 text-right">-</span></div>
+                    <div class="flex justify-between"><span class="text-gray-600">End Time</span><span id="booking-end" class="font-semibold text-gray-800 text-right">-</span></div>
+                    <div class="flex justify-between"><span class="text-gray-600">Status</span><span id="booking-status" class="font-semibold text-emerald-700">-</span></div>
+                </div>
+            </section>
+
+            <section class="glass-card rounded-2xl p-6 text-center">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">
+                    <i class="fas fa-qrcode mr-2 text-indigo-600"></i>Booking QR
+                </h2>
+                <div class="qr-container flex justify-center mb-4">
+                    <img id="qrImage" alt="Booking QR" class="mx-auto rounded-xl border border-gray-200 bg-white p-2 object-contain" />
+                </div>
+                <p class="text-sm text-gray-700 font-medium">
+                    Scan this QR at parking slot to start your booking
+                </p>
+                <div class="mt-4">
+                    <button id="start-booking-btn" onclick="startBooking()" class="px-4 py-2 bg-green-600 text-white rounded-xl hover:bg-green-700 transition">
+                        <i class="fas fa-play mr-2"></i>Start Booking
+                    </button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="assets/js/session.js"></script>
+    <script src="assets/js/booking-details.js"></script>
+</body>
+</html>

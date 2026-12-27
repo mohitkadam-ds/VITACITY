@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNS Settings - VITACITY</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>#main{max-width:700px;margin:auto;padding:2rem;}h2{margin-bottom:1rem;}</style>
+    <script src="/VITACITY/public/assets/js/security.js"></script>
+</head>
+<body class="bg-gradient-to-br from-purple-100 to-blue-100 min-h-screen">
+    <div id="main" class="glass-card rounded-2xl">
+        <h2 class="text-3xl font-bold text-purple-700 mb-4"><i class="fas fa-cogs mr-2"></i> UNS Settings</h2>
+        <p>Administrator sign in is required to view or save these settings.</p>
+        <p><a class="text-purple-700 underline" href="/VITACITY/private/login.php">Open admin sign in</a></p>
+        <form id="settings-form">
+            <label class="block mb-2 font-semibold" for="threshold">Congestion Threshold (vehicles):</label>
+            <input type="number" id="threshold" min="5" max="200" class="w-full mb-4 p-2 border rounded" value="20">
+            <label class="block mb-2 font-semibold" for="api-endpoint">API Endpoint:</label>
+            <input type="text" id="api-endpoint" class="w-full mb-4 p-2 border rounded" value="/VITACITY/api/uns_congestion.php">
+            <label class="block mb-2 font-semibold" for="preferences">System Preferences:</label>
+            <textarea id="preferences" class="w-full mb-4 p-2 border rounded" rows="3"></textarea>
+            <button type="submit" class="bg-purple-600 text-white px-6 py-2 rounded font-bold">Save Settings</button>
+        </form>
+        <div id="save-status" class="mt-4 text-green-600 font-semibold" role="status"></div>
+    </div>
+    <script>
+    let settingsCsrfToken = '';
+    const settingsForm = document.getElementById('settings-form');
+
+    async function loadSettings() {
+        const status = document.getElementById('save-status');
+        try {
+            const response = await fetch('/VITACITY/api/uns_settings.php', { credentials: 'same-origin' });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || 'Administrator sign in is required.');
+            settingsCsrfToken = data.csrf_token || '';
+            document.getElementById('threshold').value = data.threshold || 20;
+            document.getElementById('api-endpoint').value = data.api_endpoint || '/VITACITY/api/uns_congestion.php';
+            document.getElementById('preferences').value = data.preferences || '';
+        } catch (error) {
+            settingsForm.querySelectorAll('input, textarea, button').forEach((element) => { element.disabled = true; });
+            status.textContent = 'Administrator sign in is required.';
+        }
+    }
+
+    settingsForm.onsubmit = async function (event) {
+        event.preventDefault();
+        const status = document.getElementById('save-status');
+        status.textContent = 'Saving...';
+        try {
+            const response = await fetch('/VITACITY/api/uns_settings.php', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': settingsCsrfToken },
+                body: JSON.stringify({
+                    threshold: document.getElementById('threshold').value,
+                    api_endpoint: document.getElementById('api-endpoint').value,
+                    preferences: document.getElementById('preferences').value
+                })
+            });
+            const result = await response.json();
+            if (!response.ok || result.success !== true) throw new Error(result.message || 'Save failed.');
+            status.textContent = 'Settings saved.';
+        } catch (error) {
+            status.textContent = error.message || 'Save failed.';
+        }
+    };
+
+    loadSettings();
+    </script>
+</body>
+</html>

@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium Membership - VITACITY</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .membership-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            border-radius: 24px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: all 0.4s ease;
+        }
+
+        .membership-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .membership-card.popular {
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.2), 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .floating-shape {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .floating-shape:nth-child(1) {
+            width: 80px;
+            height: 80px;
+            top: 10%;
+            left: 10%;
+            animation-delay: 0s;
+        }
+
+        .floating-shape:nth-child(2) {
+            width: 60px;
+            height: 60px;
+            top: 20%;
+            right: 10%;
+            animation-delay: 2s;
+        }
+
+        .floating-shape:nth-child(3) {
+            width: 100px;
+            height: 100px;
+            bottom: 20%;
+            left: 15%;
+            animation-delay: 4s;
+        }
+
+        .floating-shape:nth-child(4) {
+            width: 70px;
+            height: 70px;
+            bottom: 10%;
+            right: 15%;
+            animation-delay: 1s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in-up {
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .popular-badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 0;
+            color: #374151;
+        }
+
+        .feature-item i {
+            margin-right: 12px;
+            width: 16px;
+        }
+
+        .feature-included i {
+            color: #10b981;
+        }
+
+        .feature-excluded i {
+            color: #ef4444;
+        }
+
+        .price-highlight {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 800;
+        }
+    </style>
+    <script src="/VITACITY/public/assets/js/security.js"></script>
+</head>
+<body class="relative">
+    <!-- Floating Background Shapes -->
+    <div class="floating-shape"></div>
+    <div class="floating-shape"></div>
+    <div class="floating-shape"></div>
+    <div class="floating-shape"></div>
+
+    <!-- Navigation -->
+    <nav class="relative z-10 p-6">
+        <div class="max-w-7xl mx-auto">
+            <div class="glass-card p-4">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center space-x-4">
+                        <button onclick="window.location.href='index.html'"
+                                class="flex items-center space-x-2 text-white hover:text-purple-200 transition-colors">
+                            <i class="fas fa-arrow-left"></i>
+                            <span>Back to Home</span>
+                        </button>
+                    </div>
+                    <h1 class="text-2xl font-bold text-white">
+                        <i class="fas fa-crown mr-2"></i>
+                        Premium Membership
+                    </h1>
+                    <div class="flex items-center space-x-2">
+                        <span class="popular-badge">
+                            <i class="fas fa-star mr-1"></i>
+                            Best Value
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="relative z-10 container mx-auto px-4 py-12">
+        <!-- Hero Section -->
+        <div class="glass-card p-8 mb-12 fade-in-up">
+            <div class="text-center">
+                <h2 class="text-4xl font-bold text-white mb-4">
+                    <i class="fas fa-gem mr-3 text-yellow-300"></i>
+                    Choose Your Premium Plan
+                </h2>
+                <p class="text-white/80 text-xl max-w-3xl mx-auto">
+                    Unlock exclusive features, priority parking, and premium benefits with VITACITY membership plans
+                </p>
+            </div>
+        </div>
+
+        <!-- Pricing Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-7xl mx-auto mb-12">
+
+            <!-- Bronze (Free) -->
+            <div class="membership-card fade-in-up">
+                <div class="text-center p-8">
+                    <div class="w-20 h-20 bg-gradient-to-r from-gray-400 to-gray-600 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <i class="fas fa-medal text-3xl text-white"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold text-gray-800 mb-2">Bronze</h3>
+                    <p class="text-gray-600 mb-6">Basic Plan</p>
+
+                    <div class="mb-8">
+                        <div class="text-5xl font-bold price-highlight mb-2">FREE</div>
+                        <p class="text-gray-500">Forever</p>
+                    </div>
+
+                    <div class="space-y-4 mb-8">
+                        <div class="feature-item feature-included">
+                            <i class="fas fa-check"></i>
+                            <span>Local zone parking only</span>
+                        </div>
+                        <div class="feature-item feature-included">
+                            <i class="fas fa-check"></i>
+                            <span>Basic booking features</span>
+                        </div>
+                        <div class="feature-item feature-included">
+                            <i class="fas fa-check"></i>
+                            <span>Emergency contact setup</span>
+                        </div>
+                        <div class="feature-item feature-excluded">
+                            <i class="fas fa-times"></i>
+                            <span>Multi-zone booking</span>
+                        </div>
+                        <div class="feature-item feature-excluded">
+                            <i class="fas fa-times"></i>
+                            <span>Priority support</span>
+                        </div>
+                    </div>
+
+                    <button class="w-full py-4 px-6 bg-gray-100 text-gray-500 rounded-xl font-semibold cursor-not-allowed border-2 border-gray-200" disabled>
+                        <i class="fas fa-check-circle mr-2"></i>
+                        Current Plan
+                    </button>
+                </div>
+            </div>
+
+            <!-- Silver -->
+            <div class="membership-card fade-in-up">
+                <div class="text-center p-8">
+                    <div class="w-20 h-20 bg-gradient-to-r from-slate-400 to-slate-600 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <i class="fas fa-medal text-3xl text-white"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold text-gray-800 mb-2">Silver</h3>
+                    <p class="text-gray-600 mb-6">Popular Choice</p>
+
+                    <div class="mb-8">
+                        <div class="text-5xl font-bold price-highlight mb-2">₹199</div>
+                        <p class="text-gray-500">per month</p>
+                    </div>
+
+                    <div class="space-y-4 mb-8">
+                        <div class="feature-item feature-included">
+                            <i class="fas fa-check"></i>
+                            <span>5km radius booking</span>
+                        </div>
+                        <div class="feature-item feature-included">
+                            <i class="fas fa-percentage"></i>
+                            <span>10% discount on bookings</span>
+                        </div>
+                        <div class="feature-item feature-included">
+                            <i class="fas fa-envelope"></i>
+                            <span>Email notifications</span>
+                        </div>
+                        <div class="feature-item feature-included">
+                            <i class="fas fa-headset"></i>
+                            <span>Basic support</span>
+                        </div>
+                        <div class="feature-item feature-excluded">
+                            <i class="fas fa-times"></i>
+                            <span>Unlimited zones</span>
+                        </div>
+                    </div>
+
+                    <button onclick="upgradeMembership('Silver', 199)"
+                            class="w-full btn-primary text-white py-4 px-6 rounded-xl font-semibold">
+                        <i class="fas fa-arrow-up mr-2"></i>
+                        Upgrade Now
+                    </button>
+                </div>
+            </div>
+
+            <!-- Gold (Popular) -->
+            <div class="membership-card popular fade-in-up relative">
+                <div class="absolute -top-4 left-1/2 transform -translate-x-1/2 z-10">
+                    <div class="popular-badge">
+                        <i class="fas fa-crown mr-1"></i>
+                        Most Popular
+                    </div>
+                </div>
+
+                <div class="text-center p-8">
+                    <div class="w-20 h-20 bg-gradient-to-r from-yellow-400 to-yellow-600 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <i class="fas fa-trophy text-3xl text-white"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold text-gray-800 mb-2">Gold</h3>
+                    <p class="text-gray-600 mb-6">Premium Experience</p>
+
+                    <div class="mb-8">
+                        <div class="text-5xl font-bold price-highlight mb-2">₹499</div>
+                        <p class="text-gray-500">per month</p>
+                    </div>
+
+                    <div class="space-y-4 mb-8">
+                        <div class="feature-item feature-included">
+                            <i class="fas fa-map-marked-alt"></i>
+                            <span>Book from anywhere in city</span>
+                        </div>
+                        <div class="feature-item feature-included">
+                            <i class="fas fa-percentage"></i>
+                            <span>20% discount on bookings</span>
+                        </div>
+                        <div class="feature-item feature-included">
+                            <i class="fas fa-headset"></i>
+                            <span>Priority support</span>
+                        </div>
+                        <div class="feature-item feature-included">
+                            <i class="fas fa-bell"></i>
+                            <span>Real-time notifications</span>
+                        </div>
+                        <div class="feature-item feature-included">
+                            <i class="fas fa-star"></i>
+                            <span>Exclusive parking zones</span>
+                        </div>
+                    </div>
+
+                    <button onclick="upgradeMembership('Gold', 499)"
+                            class="w-full btn-primary text-white py-4 px-6 rounded-xl font-semibold">
+                        <i class="fas fa-crown mr-2"></i>
+                        Upgrade Now
+                    </button>
+                </div>
+            </div>
+
+            <!-- Platinum -->
+            <div class="membership-card fade-in-up">
+                <div class="text-center p-8">
+                    <div class="w-20 h-20 bg-gradient-to-r from-purple-500 to-pink-600 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <i class="fas fa-gem text-3xl text-white"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold text-gray-800 mb-2">Platinum</h3>
+                    <p class="text-gray-600 mb-6">Ultimate Luxury</p>
+
+                    <div class="mb-8">
+                        <div class="text-5xl font-bold price-highlight mb-2">₹999</div>
+                        <p class="text-gray-500">per month</p>
+                    </div>
+
+                    <div class="space-y-4 mb-8">
+                        <div class="feature-item feature-included">
+                            <i class="fas fa-check-double"></i>
+                            <span>All Gold features</span>
+                        </div>
+                        <div class="feature-item feature-included">
+                            <i class="fas fa-percentage"></i>
+                            <span>30% discount on bookings</span>
+                        </div>
+                        <div class="feature-item feature-included">
+                            <i class="fas fa-concierge-bell"></i>
+                            <span>VIP support 24/7</span>
+                        </div>
+                        <div class="feature-item feature-included">
+                            <i class="fas fa-car"></i>
+                            <span>Free valet parking</span>
+                        </div>
+                        <div class="feature-item feature-included">
+                            <i class="fas fa-gift"></i>
+                            <span>Monthly rewards bonus</span>
+                        </div>
+                    </div>
+
+                    <button onclick="upgradeMembership('Platinum', 999)"
+                            class="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white py-4 px-6 rounded-xl font-semibold hover:from-purple-600 hover:to-pink-600 transition">
+                        <i class="fas fa-gem mr-2"></i>
+                        Upgrade Now
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Why Choose Premium Section -->
+        <div class="glass-card p-8 fade-in-up">
+            <div class="text-center mb-8">
+                <h3 class="text-2xl font-bold text-white mb-4">
+                    <i class="fas fa-shield-alt mr-2"></i>
+                    Why Choose Premium Membership?
+                </h3>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8">
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-clock text-2xl text-white"></i>
+                    </div>
+                    <h4 class="text-xl font-bold text-white mb-2">Save Time</h4>
+                    <p class="text-white/80">Skip the queues with priority booking and instant confirmations</p>
+                </div>
+
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-gradient-to-r from-green-500 to-blue-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-rupee-sign text-2xl text-white"></i>
+                    </div>
+                    <h4 class="text-xl font-bold text-white mb-2">Save Money</h4>
+                    <p class="text-white/80">Enjoy exclusive discounts and earn bonus reward points</p>
+                </div>
+
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-star text-2xl text-white"></i>
+                    </div>
+                    <h4 class="text-xl font-bold text-white mb-2">Premium Experience</h4>
+                    <p class="text-white/80">Access VIP zones, 24/7 support, and exclusive parking areas</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Payment Modal -->
+    <div id="payment-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
+        <div class="glass-card p-8 max-w-lg w-full">
+            <div class="text-center mb-6">
+                <h3 class="text-2xl font-bold text-white mb-2">
+                    <i class="fas fa-credit-card mr-2"></i>
+                    Complete Payment
+                </h3>
+                <p class="text-white/80">Upgrade to <span id="selected-plan" class="font-bold text-yellow-300"></span> membership</p>
+            </div>
+
+            <div class="space-y-6">
+                <!-- Payment Method Selection -->
+                <div class="form-glass p-6 rounded-xl">
+                    <label class="block text-sm font-semibold text-gray-700 mb-3">Payment Method</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="flex items-center p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-blue-500 transition">
+                            <input type="radio" name="payment-method" value="card" checked class="mr-3">
+                            <i class="fas fa-credit-card mr-2 text-blue-600"></i>
+                            <span class="text-sm font-medium">Card</span>
+                        </label>
+                        <label class="flex items-center p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-green-500 transition">
+                            <input type="radio" name="payment-method" value="upi" class="mr-3">
+                            <i class="fas fa-mobile-alt mr-2 text-green-600"></i>
+                            <span class="text-sm font-medium">UPI</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Card Fields -->
+                <div id="card-fields" class="form-glass p-6 rounded-xl space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Card Number</label>
+                        <div class="relative">
+                            <input type="text" placeholder="1234 5678 9012 3456"
+                                   class="w-full px-4 py-3 pl-12 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition">
+                            <i class="fas fa-credit-card absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Expiry Date</label>
+                            <input type="text" placeholder="MM/YY"
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">CVV</label>
+                            <input type="text" placeholder="123"
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- UPI Fields -->
+                <div id="upi-fields" class="form-glass p-6 rounded-xl hidden">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">UPI ID</label>
+                    <div class="relative">
+                        <input type="text" placeholder="user@upi"
+                               class="w-full px-4 py-3 pl-12 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent transition">
+                        <i class="fas fa-at absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                    </div>
+                </div>
+
+                <!-- Amount Display -->
+                <div class="bg-gradient-to-r from-green-50 to-blue-50 border border-green-200 rounded-xl p-4">
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm font-medium text-gray-700">Total Amount:</span>
+                        <span class="text-2xl font-bold text-green-600" id="payment-amount">₹0</span>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex gap-4">
+                    <button onclick="processPayment()" id="pay-btn"
+                            class="flex-1 btn-primary text-white py-4 px-6 rounded-xl font-semibold flex items-center justify-center">
+                        <span id="pay-text">
+                            <i class="fas fa-lock mr-2"></i>
+                            Pay Securely
+                        </span>
+                        <span id="pay-loading" class="hidden">
+                            <i class="fas fa-spinner fa-spin mr-2"></i>
+                            Processing...
+                        </span>
+                    </button>
+                    <button onclick="closePaymentModal()"
+                            class="btn-secondary text-white py-4 px-6 rounded-xl font-semibold">
+                        <i class="fas fa-times mr-2"></i>
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="success-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
+        <div class="glass-card p-8 max-w-md w-full text-center">
+            <div class="text-6xl mb-6">🎉</div>
+            <h3 class="text-2xl font-bold text-white mb-4">Upgrade Successful!</h3>
+            <p class="text-white/80 mb-2">
+                Welcome to <span id="new-tier" class="font-bold text-yellow-300"></span> membership!
+            </p>
+            <p class="text-white/90 mb-6">
+                Enjoy your premium benefits starting now.
+            </p>
+            <button onclick="closeSuccessModal()"
+                    class="w-full btn-primary text-white py-4 px-6 rounded-xl font-semibold">
+                <i class="fas fa-check mr-2"></i>
+                Continue to Dashboard
+            </button>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="relative z-10 container mx-auto px-4 py-8">
+        <div class="glass-card p-6 text-center">
+            <p class="text-white/80">
+                <i class="fas fa-shield-alt mr-2"></i>
+                Secure payment processing with 256-bit SSL encryption
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        let selectedTier = '';
+        let selectedPrice = 0;
+
+        function upgradeMembership(tier, price) {
+            selectedTier = tier;
+            selectedPrice = price;
+            document.getElementById('selected-plan').textContent = tier;
+            document.getElementById('payment-amount').textContent = '₹' + price;
+            document.getElementById('payment-modal').classList.remove('hidden');
+        }
+
+        function closePaymentModal() {
+            document.getElementById('payment-modal').classList.add('hidden');
+        }
+
+        function showLoading(buttonId, textId, loadingId) {
+            document.getElementById(buttonId).disabled = true;
+            document.getElementById(textId).classList.add('hidden');
+            document.getElementById(loadingId).classList.remove('hidden');
+        }
+
+        function hideLoading(buttonId, textId, loadingId) {
+            document.getElementById(buttonId).disabled = false;
+            document.getElementById(textId).classList.remove('hidden');
+            document.getElementById(loadingId).classList.add('hidden');
+        }
+
+        function processPayment() {
+            showLoading('pay-btn', 'pay-text', 'pay-loading');
+
+            // Simulate payment processing
+            setTimeout(() => {
+                localStorage.setItem('vitacity_membership', selectedTier);
+                closePaymentModal();
+                document.getElementById('new-tier').textContent = selectedTier;
+                document.getElementById('success-modal').classList.remove('hidden');
+                hideLoading('pay-btn', 'pay-text', 'pay-loading');
+            }, 3000);
+        }
+
+        function closeSuccessModal() {
+            document.getElementById('success-modal').classList.add('hidden');
+            window.location.href = 'dashboard.html';
+        }
+
+        // Payment method switching
+        document.querySelectorAll('input[name="payment-method"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                const method = this.value;
+                document.getElementById('card-fields').classList.toggle('hidden', method !== 'card');
+                document.getElementById('upi-fields').classList.toggle('hidden', method !== 'upi');
+            });
+        });
+    </script>
+</body>
+</html>

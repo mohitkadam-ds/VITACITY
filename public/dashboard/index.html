@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VITACITY Urban Nervous System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+    <link rel="stylesheet" href="./dashboard.css">
+    <script src="/VITACITY/public/assets/js/security.js"></script>
+</head>
+<body>
+    <div class="dashboard-shell">
+        <header class="topbar panel">
+            <div>
+                <p class="eyebrow">Smart City Command Center</p>
+                <h1>VITACITY Urban Nervous System</h1>
+            </div>
+            <div class="topbar-meta">
+                <div class="mode-toggle-group">
+                    <button id="commissionerModeToggle" class="mode-toggle" type="button">Commissioner Mode</button>
+                    <button id="wallboardModeToggle" class="mode-toggle" type="button">Wallboard Mode</button>
+                </div>
+                <div class="status-block">
+                    <span id="systemStatusDot" class="status-dot"></span>
+                    <div>
+                        <p class="meta-label">System Status</p>
+                        <strong id="systemStatusText">Initializing</strong>
+                        <span id="systemStatusMeta" class="status-meta">Waiting for UNS telemetry</span>
+                    </div>
+                </div>
+                <div class="time-block">
+                    <p class="meta-label">City Time</p>
+                    <strong id="systemTime">--:--:--</strong>
+                    <span id="systemDate">Loading date</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="dashboard-grid">
+            <section class="kpi-grid" aria-label="System KPIs">
+                <article class="panel kpi-card">
+                    <span class="kpi-label">Active Zones</span>
+                    <strong id="kpiZones" class="kpi-value">--</strong>
+                    <span id="kpiZonesTrend" class="kpi-trend">Stable footprint</span>
+                    <span class="kpi-footnote">Operational parking districts</span>
+                </article>
+                <article class="panel kpi-card">
+                    <span class="kpi-label">Real-time Vehicles</span>
+                    <strong id="kpiVehicles" class="kpi-value">--</strong>
+                    <span id="kpiVehiclesTrend" class="kpi-trend">GPS stream online</span>
+                    <span class="kpi-footnote">Live GPS signals in motion</span>
+                </article>
+                <article class="panel kpi-card warning-card">
+                    <span class="kpi-label">Current Congestion Alerts</span>
+                    <strong id="kpiAlerts" class="kpi-value">--</strong>
+                    <span id="kpiAlertsTrend" class="kpi-trend">Trend unavailable</span>
+                    <span class="kpi-footnote">Zones under active stress</span>
+                </article>
+                <article class="panel kpi-card">
+                    <span class="kpi-label">Active Incidents</span>
+                    <strong id="kpiIncidents" class="kpi-value">--</strong>
+                    <span id="kpiIncidentsTrend" class="kpi-trend">Incident flow stable</span>
+                    <span class="kpi-footnote">Recently detected anomalies</span>
+                </article>
+                <article class="panel kpi-card">
+                    <span class="kpi-label">AI Decisions Today</span>
+                    <strong id="kpiActions" class="kpi-value">--</strong>
+                    <span id="kpiActionsTrend" class="kpi-trend">Decision engine active</span>
+                    <span class="kpi-footnote">Autonomous response actions</span>
+                </article>
+                <article class="panel kpi-card accent-card">
+                    <span class="kpi-label">Available Parking Slots</span>
+                    <strong id="kpiSlots" class="kpi-value">--</strong>
+                    <span id="kpiSlotsTrend" class="kpi-trend">Capacity telemetry updating</span>
+                    <span class="kpi-footnote">Open spaces across the network</span>
+                </article>
+            </section>
+
+            <section class="map-section panel">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">Urban Visibility Layer</p>
+                        <h2>Density Heatmap and Congestion Field</h2>
+                    </div>
+                    <div class="section-meta" id="mapSummary">Awaiting telemetry</div>
+                </div>
+                <div class="map-layout">
+                    <div id="cityMap" class="city-map" aria-label="City congestion map"></div>
+                    <aside class="map-sidecar">
+                        <div class="mini-stat">
+                            <span>Monitored Zones</span>
+                            <strong id="mapZoneCount">0</strong>
+                        </div>
+                        <div class="mini-stat">
+                            <span>Average Occupancy</span>
+                            <strong id="mapAvgOccupancy">0%</strong>
+                        </div>
+                        <div class="mini-stat">
+                            <span>Highest Forecast</span>
+                            <strong id="mapPeakForecast">LOW</strong>
+                        </div>
+                        <div class="mini-stat highlight-stat">
+                            <span>High-Risk Zones</span>
+                            <strong id="mapHighRiskCount">0</strong>
+                        </div>
+                        <div class="legend-block">
+                            <span class="legend-title">Congestion Legend</span>
+                            <div class="legend-item"><span class="legend-swatch low"></span>Low</div>
+                            <div class="legend-item"><span class="legend-swatch medium"></span>Medium</div>
+                            <div class="legend-item"><span class="legend-swatch high"></span>High</div>
+                        </div>
+                    </aside>
+                </div>
+            </section>
+
+            <section class="charts-grid">
+                <article class="panel chart-card">
+                    <div class="section-heading compact">
+                        <div>
+                            <p class="eyebrow">Congestion Dynamics</p>
+                            <h2>Congestion Trend</h2>
+                        </div>
+                    </div>
+                    <canvas id="congestionTrendChart"></canvas>
+                </article>
+                <article class="panel chart-card">
+                    <div class="section-heading compact">
+                        <div>
+                            <p class="eyebrow">Live Speed</p>
+                            <h2>Average Speed Graph</h2>
+                        </div>
+                    </div>
+                    <canvas id="speedTrendChart"></canvas>
+                </article>
+                <article class="panel chart-card">
+                    <div class="section-heading compact">
+                        <div>
+                            <p class="eyebrow">Parking Utilization</p>
+                            <h2>Occupancy by Zone</h2>
+                        </div>
+                    </div>
+                    <canvas id="occupancyChart"></canvas>
+                </article>
+                <article class="panel chart-card">
+                    <div class="section-heading compact">
+                        <div>
+                            <p class="eyebrow">Zone Congestion</p>
+                            <h2>Zone-wise Density</h2>
+                        </div>
+                    </div>
+                    <canvas id="zoneCongestionChart"></canvas>
+                </article>
+                <article class="panel chart-card wide-chart">
+                    <div class="section-heading compact">
+                        <div>
+                            <p class="eyebrow">Predictive Intelligence</p>
+                            <h2>3-Hour Forecast</h2>
+                        </div>
+                    </div>
+                    <canvas id="predictionChart"></canvas>
+                </article>
+                <article class="panel chart-card wide-chart">
+                    <div class="section-heading compact">
+                        <div>
+                            <p class="eyebrow">Historical Trends</p>
+                            <h2>7-Day Congestion History</h2>
+                        </div>
+                    </div>
+                    <canvas id="historyTrendChart"></canvas>
+                </article>
+            </section>
+
+            <section class="alerts-grid">
+                <article class="panel feed-panel">
+                    <div class="section-heading compact">
+                        <div>
+                            <p class="eyebrow">Incident Monitoring</p>
+                            <h2>Recent Incidents</h2>
+                        </div>
+                    </div>
+                    <div id="incidentList" class="feed-list"></div>
+                </article>
+                <article class="panel feed-panel">
+                    <div class="section-heading compact">
+                        <div>
+                            <p class="eyebrow">Warning Broadcasts</p>
+                            <h2>Active Alerts</h2>
+                        </div>
+                    </div>
+                    <div id="alertList" class="feed-list"></div>
+                </article>
+            </section>
+
+            <section class="panel timeline-panel">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">Decision Engine</p>
+                        <h2>AI Action Timeline</h2>
+                    </div>
+                    <div class="section-meta">Autonomous city response ledger</div>
+                </div>
+                <div class="timeline-table-head">
+                    <span>Time</span>
+                    <span>Zone</span>
+                    <span>Action</span>
+                    <span>Description</span>
+                </div>
+                <div id="actionTimeline" class="timeline-list"></div>
+            </section>
+        </main>
+    </div>
+
+    <div id="notificationHost" class="notification-host" aria-live="polite" aria-atomic="true"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
+    <script src="./charts.js"></script>
+    <script src="./map.js"></script>
+    <script src="./alerts.js"></script>
+    <script src="./dashboard.js"></script>
+</body>
+</html>

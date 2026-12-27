@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNS History - VITACITY</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 45%, #0ea5e9 100%);
+            min-height: 100vh;
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(16px);
+            border-radius: 20px;
+            box-shadow: 0 12px 30px rgba(16, 26, 63, 0.25);
+        }
+    </style>
+    <script src="/VITACITY/public/assets/js/security.js"></script>
+</head>
+<body class="p-4 md:p-8 text-white">
+    <div class="max-w-7xl mx-auto space-y-5">
+        <header class="glass p-6 flex flex-wrap gap-3 items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold"><i class="fa-solid fa-clock-rotate-left mr-2"></i>UNS History</h1>
+                <p class="text-white/80">Past routes, congestion logs, agent decisions, and learning feedback.</p>
+            </div>
+            <div class="flex gap-2">
+                <a href="uns-dashboard.html" class="px-3 py-2 bg-white/20 rounded-xl hover:bg-white/30 transition">Dashboard</a>
+                <a href="uns-map.html" class="px-3 py-2 bg-white/20 rounded-xl hover:bg-white/30 transition">Map</a>
+                <a href="uns-settings.html" class="px-3 py-2 bg-white/20 rounded-xl hover:bg-white/30 transition">Settings</a>
+            </div>
+        </header>
+
+        <section class="glass p-4">
+            <h2 class="text-xl font-semibold mb-3">Past Routes</h2>
+            <div id="route-history" class="space-y-2 text-sm"></div>
+        </section>
+
+        <section class="glass p-4">
+            <h2 class="text-xl font-semibold mb-3">Congestion Logs (7 days)</h2>
+            <div id="congestion-logs" class="space-y-2 text-sm"></div>
+        </section>
+
+        <section class="glass p-4">
+            <h2 class="text-xl font-semibold mb-3">Prediction Snapshots</h2>
+            <div id="prediction-logs" class="space-y-2 text-sm"></div>
+        </section>
+
+        <section class="glass p-4">
+            <h2 class="text-xl font-semibold mb-3">Agent Decisions</h2>
+            <div id="decision-logs" class="space-y-2 text-sm"></div>
+        </section>
+
+        <section class="glass p-4">
+            <h2 class="text-xl font-semibold mb-3">Learning Feedback Loop</h2>
+            <div id="feedback-logs" class="space-y-2 text-sm"></div>
+        </section>
+    </div>
+
+    <script src="../assets/js/session.js"></script>
+    <script>
+        const API_BASE = '/VITACITY/api/uns';
+
+        function safeFetch(url, options = {}) {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 9000);
+            return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timeout));
+        }
+
+        function readRouteHistory() {
+            try {
+                const raw = localStorage.getItem('vitacity_uns_route_history') || '[]';
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (error) {
+                return [];
+            }
+        }
+
+        function renderRouteHistory(entries) {
+            const target = document.getElementById('route-history');
+            if (!entries.length) {
+                target.innerHTML = '<div class="bg-white/10 rounded-lg p-3">No route history available yet.</div>';
+                return;
+            }
+            target.innerHTML = entries.slice(0, 25).map(item => `
+                <div class="bg-white/10 rounded-lg p-3">
+                    <div><strong>${new Date(item.created_at).toLocaleString()}</strong></div>
+                    <div>Normal ETA: ${item.normal_eta ?? '-'} min | Optimized ETA: ${item.optimized_eta ?? '-'} min</div>
+                    <div>Saved Time: ${Math.max(0, (parseFloat(item.normal_eta) || 0) - (parseFloat(item.optimized_eta) || 0))} min</div>
+                    <div>Fallback Used: ${item.fallback_used ? 'Yes' : 'No'}</div>
+                </div>
+            `).join('');
+        }
+
+        function renderCongestionLogs(rows) {
+            const target = document.getElementById('congestion-logs');
+            if (!rows.length) {
+                target.innerHTML = '<div class="bg-white/10 rounded-lg p-3">No congestion logs found.</div>';
+                return;
+            }
+            target.innerHTML = rows.slice(0, 50).map(row => `
+                <div class="bg-white/10 rounded-lg p-3">
+                    <div><strong>${row.timestamp || '-'}</strong></div>
+                    <div>Zone: ${row.zone_id || '-'} | Level: ${(row.congestion_level || 'low').toUpperCase()} | Density: ${row.density ?? 0}</div>
+                </div>
+            `).join('');
+        }
+
+        function renderPredictionLogs(rows) {
+            const target = document.getElementById('prediction-logs');
+            if (!rows.length) {
+                target.innerHTML = '<div class="bg-white/10 rounded-lg p-3">No prediction snapshots found.</div>';
+                return;
+            }
+            target.innerHTML = rows.slice(0, 50).map(row => `
+                <div class="bg-white/10 rounded-lg p-3">
+                    <div><strong>${row.predicted_at || row.prediction_for || '-'}</strong></div>
+                    <div>Zone: ${row.zone || row.zone_id || '-'} | Level: ${(row.predicted_congestion_level || row.congestion_level || 'low').toUpperCase()} | Confidence: ${row.confidence_score ?? row.confidence ?? 0}</div>
+                </div>
+            `).join('');
+        }
+
+        function renderDecisionLogs(rows) {
+            const target = document.getElementById('decision-logs');
+            if (!rows.length) {
+                target.innerHTML = '<div class="bg-white/10 rounded-lg p-3">No agent decisions found.</div>';
+                return;
+            }
+            target.innerHTML = rows.slice(0, 50).map(row => `
+                <div class="bg-white/10 rounded-lg p-3">
+                    <div><strong>${row.decision_timestamp || '-'}</strong></div>
+                    <div>Zone: ${row.zone_id || '-'} | Predicted: ${(row.congestion_level || 'low').toUpperCase()} | Confidence: ${row.confidence_score ?? 0}</div>
+                    <div>Status: ${row.action_status || '-'}</div>
+                </div>
+            `).join('');
+        }
+
+        function renderFeedbackLogs(rows) {
+            const target = document.getElementById('feedback-logs');
+            if (!rows.length) {
+                target.innerHTML = '<div class="bg-white/10 rounded-lg p-3">No learning feedback records found.</div>';
+                return;
+            }
+            target.innerHTML = rows.slice(0, 50).map(row => `
+                <div class="bg-white/10 rounded-lg p-3">
+                    <div><strong>${row.evaluation_timestamp || '-'}</strong></div>
+                    <div>Zone: ${row.zone_id || '-'} | Predicted: ${(row.predicted_congestion_level || '-').toUpperCase()} | Actual: ${(row.actual_congestion_level || '-').toUpperCase()}</div>
+                    <div>Error Margin: ${row.error_margin ?? 0} | Reinforcement: ${row.reinforcement_score ?? 0}</div>
+                </div>
+            `).join('');
+        }
+
+        async function loadHistory() {
+            const historyRes = await safeFetch('/VITACITY/api/uns_history.php');
+            const historyPayload = await historyRes.json();
+
+            renderRouteHistory(readRouteHistory());
+            renderCongestionLogs(historyPayload.history || []);
+            renderPredictionLogs(historyPayload.predictions || []);
+            renderDecisionLogs(historyPayload.decisions || []);
+            renderFeedbackLogs(historyPayload.feedback_loop || []);
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = await VitacityApp.requireSession({ redirectTo: '../login.html' });
+            if (!user) return;
+
+            await loadHistory();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNS Live Map - VITACITY</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 45%, #0ea5e9 100%);
+            min-height: 100vh;
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(16px);
+            border-radius: 20px;
+            box-shadow: 0 12px 30px rgba(16, 26, 63, 0.25);
+        }
+        #map {
+            height: 72vh;
+            border-radius: 16px;
+        }
+        .live-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 999px;
+            background: #22c55e;
+            animation: blink 1.2s infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6); }
+            50% { opacity: 0.35; box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+        }
+    </style>
+    <script src="/VITACITY/public/assets/js/security.js"></script>
+</head>
+<body class="p-4 md:p-8 text-white">
+    <div id="gps-permission-modal" class="fixed inset-0 z-[9999] hidden items-center justify-center bg-black/60 p-4">
+        <div class="max-w-md w-full bg-slate-900/95 border border-white/20 rounded-2xl p-5 space-y-3">
+            <h2 class="text-xl font-semibold">Enable Live GPS Stream?</h2>
+            <p class="text-sm text-white/80">
+                VitaCity uses your location to stream real-time congestion intelligence, optimize routing, and improve UNS predictions.
+            </p>
+            <div class="flex gap-2 justify-end">
+                <button id="deny-gps-btn" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 transition">Not now</button>
+                <button id="enable-gps-btn" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 transition font-semibold">Enable GPS</button>
+            </div>
+        </div>
+    </div>
+    <div class="max-w-7xl mx-auto space-y-4">
+        <header class="glass p-5 flex flex-wrap gap-3 items-center justify-between">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-bold"><i class="fa-solid fa-map-location-dot mr-2"></i>UNS Live Map</h1>
+                <p class="text-white/80 text-sm">Real routing, address search, heatmap, clustering, and AI congestion overlay.</p>
+            </div>
+            <div class="flex items-center gap-2 text-sm">
+                <span class="live-dot"></span>
+                <span id="gps-state">GPS permission required</span>
+            </div>
+            <div class="flex gap-2">
+                <a href="uns-dashboard.html" class="px-3 py-2 bg-white/20 rounded-xl hover:bg-white/30 transition">Dashboard</a>
+                <a href="uns-analytics.html" class="px-3 py-2 bg-white/20 rounded-xl hover:bg-white/30 transition">Analytics</a>
+                <a href="uns-history.html" class="px-3 py-2 bg-white/20 rounded-xl hover:bg-white/30 transition">History</a>
+            </div>
+        </header>
+
+        <section class="grid lg:grid-cols-4 gap-4">
+            <div class="lg:col-span-3 glass p-4">
+                <div id="map"></div>
+            </div>
+            <div class="glass p-4 space-y-3 text-sm">
+                <h2 class="font-semibold text-lg">Route Optimization</h2>
+
+                <div class="bg-white/10 rounded-lg p-3 space-y-2">
+                    <label class="inline-flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="destination-mode" value="coords" checked>
+                        <span>Use Coordinates</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 cursor-pointer ml-4">
+                        <input type="radio" name="destination-mode" value="address">
+                        <span>Use Address</span>
+                    </label>
+                </div>
+
+                <div id="coord-inputs" class="space-y-2">
+                    <div>
+                        <label class="text-white/80">Destination Latitude</label>
+                        <input id="dest-lat" type="number" step="0.000001" class="w-full mt-1 rounded-lg p-2 text-gray-800" placeholder="17.6599">
+                    </div>
+                    <div>
+                        <label class="text-white/80">Destination Longitude</label>
+                        <input id="dest-lng" type="number" step="0.000001" class="w-full mt-1 rounded-lg p-2 text-gray-800" placeholder="75.9064">
+                    </div>
+                </div>
+
+                <div id="address-inputs" class="hidden space-y-2">
+                    <label class="text-white/80">Destination Address</label>
+                    <input id="dest-address" type="text" class="w-full mt-1 rounded-lg p-2 text-gray-800" placeholder="Civil Lines, Solapur">
+                </div>
+
+                <button id="route-btn" class="w-full px-3 py-2 bg-emerald-500 rounded-xl hover:bg-emerald-600 transition font-semibold">Show Best Route</button>
+                <div id="route-meta" class="bg-white/10 rounded-lg p-3">Awaiting route request.</div>
+                <div id="best-zone-note" class="bg-white/10 rounded-lg p-3">Best zone suggestion will appear here.</div>
+                <div id="nav-panel" class="bg-white/10 rounded-lg p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <strong>Navigation</strong>
+                        <span id="voice-state" class="text-xs bg-emerald-500/30 px-2 py-1 rounded">Voice ON</span>
+                    </div>
+                    <div id="nav-next" class="text-sm">Next turn: Awaiting route...</div>
+                    <div id="nav-distance" class="text-xs text-white/80">Remaining: -</div>
+                    <div class="w-full h-2 bg-white/20 rounded-full overflow-hidden">
+                        <div id="nav-progress" class="h-full bg-emerald-400" style="width: 0%;"></div>
+                    </div>
+                    <div id="nav-mode" class="text-xs text-white/70">Mode: Standby</div>
+                    <button id="voice-toggle" class="w-full px-3 py-2 bg-white/20 rounded-lg hover:bg-white/30 transition text-xs font-semibold">
+                        Toggle Voice Guidance
+                    </button>
+                    <div id="nav-steps" class="max-h-36 overflow-y-auto text-xs text-white/85 space-y-1"></div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <script src="../assets/js/session.js"></script>
+    <script>
+        const API_BASE = '/VITACITY/api/uns';
+        const GPS_STREAM_API = '/VITACITY/api/gps/stream.php';
+        const UNS_STREAM_API = '/VITACITY/api/uns/stream.php';
+        const LEGACY_UNS_CONGESTION = '/VITACITY/api/uns_congestion.php';
+
+        let settings = { gps_enabled: true, refresh_interval: 12 };
+        let map;
+        let userMarker = null;
+        let userLat = null;
+        let userLng = null;
+        let heatLayer = null;
+        let pointClusterLayer = null;
+        let clusterZoneLayer = null;
+        let congestionLayer = null;
+        let normalLine = null;
+        let optimizedLine = null;
+        let lastSentAt = 0;
+        let gpsWatchId = null;
+        let gpsStreamTimer = null;
+        let latestSpeedKmh = null;
+        let unsEventSource = null;
+        let latestPrediction = { congestion: 'low', source: 'rule', confidence: 0 };
+        let activeDestination = null;
+        let navigationState = {
+            active: false,
+            voiceEnabled: true,
+            destination: null,
+            routeCoordinates: [],
+            steps: [],
+            totalDistanceM: 0,
+            currentStepIndex: -1,
+            lastSpokenStep: -1,
+            lastRerouteAt: 0,
+            lastTrafficRerouteAt: 0,
+            rerouting: false,
+            lowAccuracy: false
+        };
+
+        function safeFetch(url, options = {}) {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 9000);
+            return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timeout));
+        }
+
+        function initMap() {
+            map = L.map('map').setView([17.6599, 75.9064], 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
+
+            pointClusterLayer = L.markerClusterGroup();
+            clusterZoneLayer = L.layerGroup().addTo(map);
+            congestionLayer = L.layerGroup().addTo(map);
+            map.addLayer(pointClusterLayer);
+        }
+
+        async function loadSettings() {
+            try {
+                const res = await safeFetch('/VITACITY/api/uns_settings.php');
+                const data = await res.json();
+                settings.gps_enabled = data.gps_enabled !== false;
+                settings.refresh_interval = Math.max(5, parseInt(data.refresh_interval || 12, 10));
+            } catch (error) {
+                console.error('Settings load failed', error);
+            }
+        }
+
+        async function geocodeAddress(address) {
+            const res = await safeFetch(`${API_BASE}/geocode.php?text=${encodeURIComponent(address)}`);
+            if (!res.ok) {
+                throw new Error('Address geocoding failed.');
+            }
+            const payload = await res.json();
+            const data = payload.data || payload;
+            if (!Number.isFinite(Number(data.lat)) || !Number.isFinite(Number(data.lng))) {
+                throw new Error(payload.message || 'Address not found.');
+            }
+            return { lat: Number(data.lat), lng: Number(data.lng) };
+        }
+
+        function removeExistingRoutes() {
+            if (normalLine) {
+                map.removeLayer(normalLine);
+                normalLine = null;
+            }
+            if (optimizedLine) {
+                map.removeLayer(optimizedLine);
+                optimizedLine = null;
+            }
+        }
+
+        function drawRouteLine(route, style = {}) {
+            if (!route || !Array.isArray(route.coordinates) || route.coordinates.length < 2) {
+                return null;
+            }
+            const routeStyle = {
+                color: style.color || '#22c55e',
+                weight: style.weight || 5,
+                opacity: style.opacity || 0.9
+            };
+            if (style.dashArray) {
+                routeStyle.dashArray = style.dashArray;
+            }
+            return L.polyline(route.coordinates, routeStyle).addTo(map);
+        }
+
+        function routeSteps(route) {
+            if (Array.isArray(route?.steps) && route.steps.length) {
+                return route.steps;
+            }
+            const segments = Array.isArray(route?.segments) ? route.segments : [];
+            const flattened = [];
+            segments.forEach(segment => {
+                const steps = Array.isArray(segment?.steps) ? segment.steps : [];
+                steps.forEach(step => flattened.push(step));
+            });
+            return flattened;
+        }
+
+        function speak(text) {
+            if (!navigationState.voiceEnabled || !window.speechSynthesis || !text) {
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const speech = new SpeechSynthesisUtterance(String(text));
+            speech.lang = 'en-IN';
+            window.speechSynthesis.speak(speech);
+        }
+
+        function updateVoiceIndicator() {
+            const state = document.getElementById('voice-state');
+            if (!state) return;
+            if (!('speechSynthesis' in window)) {
+                state.textContent = 'Voice N/A';
+                state.className = 'text-xs bg-yellow-500/30 px-2 py-1 rounded';
+                return;
+            }
+            state.textContent = navigationState.voiceEnabled ? 'Voice ON' : 'Voice OFF';
+            state.className = navigationState.voiceEnabled
+                ? 'text-xs bg-emerald-500/30 px-2 py-1 rounded'
+                : 'text-xs bg-slate-500/40 px-2 py-1 rounded';
+        }
+
+        function setLowAccuracyMode(enabled, reason) {
+            navigationState.lowAccuracy = Boolean(enabled);
+            const mode = document.getElementById('nav-mode');
+            if (!mode) return;
+            mode.textContent = enabled
+                ? `Mode: Low accuracy (${reason || 'rule-based routing'})`
+                : 'Mode: Live traffic routing';
+        }
+
+        function haversineMeters(a, b) {
+            const toRad = deg => (deg * Math.PI) / 180;
+            const R = 6371000;
+            const dLat = toRad((b.lat || 0) - (a.lat || 0));
+            const dLng = toRad((b.lng || 0) - (a.lng || 0));
+            const lat1 = toRad(a.lat || 0);
+            const lat2 = toRad(b.lat || 0);
+            const h = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+            return 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+        }
+
+        function nearestCoordinateIndex(point, coordinates) {
+            let nearestIndex = 0;
+            let nearestDistance = Number.POSITIVE_INFINITY;
+            coordinates.forEach((coord, index) => {
+                const distance = haversineMeters(point, { lat: Number(coord[0]), lng: Number(coord[1]) });
+                if (distance < nearestDistance) {
+                    nearestDistance = distance;
+                    nearestIndex = index;
+                }
+            });
+            return { nearestIndex, nearestDistance };
+        }
+
+        function remainingDistanceMeters(point, coordinates, nearestIndex) {
+            if (!coordinates.length) return 0;
+            let remaining = haversineMeters(point, { lat: Number(coordinates[nearestIndex][0]), lng: Number(coordinates[nearestIndex][1]) });
+            for (let i = nearestIndex; i < coordinates.length - 1; i++) {
+                remaining += haversineMeters(
+                    { lat: Number(coordinates[i][0]), lng: Number(coordinates[i][1]) },
+                    { lat: Number(coordinates[i + 1][0]), lng: Number(coordinates[i + 1][1]) }
+                );
+            }
+            return remaining;
+        }
+
+        function findStepIndexByWayPoint(steps, nearestCoordinate) {
+            if (!Array.isArray(steps) || !steps.length) return -1;
+            for (let i = 0; i < steps.length; i++) {
+                const wp = Array.isArray(steps[i]?.way_points) ? steps[i].way_points : null;
+                if (wp && wp.length >= 2 && nearestCoordinate <= Number(wp[1])) {
+                    return i;
+                }
+            }
+            return steps.length - 1;
+        }
+
+        function stepArrow(stepType) {
+            const type = Number(stepType);
+            if (type === 0 || type === 6 || type === 12) return '⬅';
+            if (type === 1 || type === 7 || type === 13) return '↖';
+            if (type === 2 || type === 8 || type === 14) return '↗';
+            if (type === 3 || type === 9 || type === 15) return '➡';
+            if (type === 10 || type === 11) return '↩';
+            return '⬆';
+        }
+
+        function renderStepList() {
+            const container = document.getElementById('nav-steps');
+            if (!container) return;
+            if (!navigationState.steps.length) {
+                container.innerHTML = '<div class="text-white/70">No turn instructions available.</div>';
+                return;
+            }
+            container.innerHTML = navigationState.steps.slice(0, 8).map((step, index) => {
+                const activeClass = index === navigationState.currentStepIndex ? 'bg-emerald-500/30' : 'bg-white/5';
+                const dist = Number(step.distance || 0);
+                const distText = dist > 1000 ? `${(dist / 1000).toFixed(1)} km` : `${Math.round(dist)} m`;
+                return `<div class="rounded px-2 py-1 ${activeClass}">${index + 1}. ${stepArrow(step.type)} ${step.instruction || 'Continue'} <span class="text-white/70">(${distText})</span></div>`;
+            }).join('');
+        }
+
+        function renderNavigationStatus(currentPoint = null) {
+            const next = document.getElementById('nav-next');
+            const remaining = document.getElementById('nav-distance');
+            const progress = document.getElementById('nav-progress');
+            if (!next || !remaining || !progress) return;
+
+            if (!navigationState.active) {
+                next.textContent = 'Next turn: Awaiting route...';
+                remaining.textContent = 'Remaining: -';
+                progress.style.width = '0%';
+                renderStepList();
+                return;
+            }
+
+            const nextStep = navigationState.steps[navigationState.currentStepIndex] || navigationState.steps[0] || null;
+            next.textContent = `Next turn: ${nextStep?.instruction || 'Continue straight'}`;
+
+            let remainMeters = navigationState.totalDistanceM;
+            if (currentPoint && navigationState.routeCoordinates.length) {
+                const nearest = nearestCoordinateIndex(currentPoint, navigationState.routeCoordinates);
+                remainMeters = remainingDistanceMeters(currentPoint, navigationState.routeCoordinates, nearest.nearestIndex);
+            }
+            const remainKm = (remainMeters / 1000).toFixed(2);
+            remaining.textContent = `Remaining: ${remainKm} km`;
+            const progressPct = navigationState.totalDistanceM > 0
+                ? Math.max(0, Math.min(100, ((navigationState.totalDistanceM - remainMeters) / navigationState.totalDistanceM) * 100))
+                : 0;
+            progress.style.width = `${progressPct.toFixed(0)}%`;
+            renderStepList();
+        }
+
+        function setActiveNavigation(route, destination, announce = true) {
+            const steps = routeSteps(route);
+            const totalDistanceM = Number(route?.distance_km ? route.distance_km * 1000 : 0)
+                || steps.reduce((sum, step) => sum + Number(step.distance || 0), 0);
+            navigationState.active = true;
+            navigationState.destination = destination;
+            navigationState.routeCoordinates = Array.isArray(route?.coordinates) ? route.coordinates : [];
+            navigationState.steps = steps;
+            navigationState.totalDistanceM = totalDistanceM;
+            navigationState.currentStepIndex = steps.length ? 0 : -1;
+            navigationState.lastSpokenStep = -1;
+            renderNavigationStatus(userLat != null && userLng != null ? { lat: userLat, lng: userLng } : null);
+            if (announce && steps[0]?.instruction) {
+                speak(steps[0].instruction);
+                navigationState.lastSpokenStep = 0;
+            }
+        }
+
+        function buildRuleFallbackRoute(start, destination) {
+            const distanceM = haversineMeters(start, destination);
+            return {
+                provider: 'rule',
+                is_fallback: true,
+                distance_km: Number((distanceM / 1000).toFixed(2)),
+                eta_minutes: Math.max(1, Math.round(distanceM / 300)),
+                coordinates: [
+                    [start.lat, start.lng],
+                    [destination.lat, destination.lng]
+                ],
+                steps: [{
+                    instruction: 'Low accuracy mode active. Continue towards destination.',
+                    distance: distanceM,
+                    way_points: [0, 1]
+                }]
+            };
+        }
+
+        async function fetchRouteBundle(start, destination) {
+            const trafficProfile = String(latestPrediction?.congestion || '').toLowerCase() === 'high' ? 'fastest' : 'recommended';
+            const url = `${API_BASE}/route.php?source_lat=${encodeURIComponent(start.lat)}&source_lng=${encodeURIComponent(start.lng)}&destination_lat=${encodeURIComponent(destination.lat)}&destination_lng=${encodeURIComponent(destination.lng)}&traffic_profile=${encodeURIComponent(trafficProfile)}`;
+            const response = await safeFetch(url);
+            const payload = await response.json();
+            if (!response.ok || payload.success === false) {
+                throw new Error(payload.message || 'Route fetch failed.');
+            }
+            return payload;
+        }
+
+        async function rerouteFromCurrentLocation(reason) {
+            if (!navigationState.active || !activeDestination || navigationState.rerouting) {
+                return;
+            }
+            navigationState.rerouting = true;
+            try {
+                await optimizeRoute(activeDestination, reason || 'reroute');
+            } finally {
+                navigationState.rerouting = false;
+            }
+        }
+
+        function storeRouteHistory(entry) {
+            const storageKey = 'vitacity_uns_route_history';
+            let history = [];
+            try {
+                history = JSON.parse(localStorage.getItem(storageKey) || '[]');
+                if (!Array.isArray(history)) {
+                    history = [];
+                }
+            } catch (error) {
+                history = [];
+            }
+            history.unshift(entry);
+            history = history.slice(0, 60);
+            localStorage.setItem(storageKey, JSON.stringify(history));
+        }
+
+        function openGpsPermissionModal() {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('gps-permission-modal');
+                const allowBtn = document.getElementById('enable-gps-btn');
+                const denyBtn = document.getElementById('deny-gps-btn');
+                if (!modal || !allowBtn || !denyBtn) {
+                    resolve(true);
+                    return;
+                }
+
+                const cleanup = () => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    allowBtn.removeEventListener('click', onAllow);
+                    denyBtn.removeEventListener('click', onDeny);
+                };
+                const onAllow = () => {
+                    cleanup();
+                    resolve(true);
+                };
+                const onDeny = () => {
+                    cleanup();
+                    resolve(false);
+                };
+
+                allowBtn.addEventListener('click', onAllow);
+                denyBtn.addEventListener('click', onDeny);
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            });
+        }
+
+        function startGpsStreamTimer() {
+            if (gpsStreamTimer) {
+                clearInterval(gpsStreamTimer);
+            }
+            gpsStreamTimer = setInterval(() => {
+                if (userLat == null || userLng == null) {
+                    return;
+                }
+                sendGps(userLat, userLng, latestSpeedKmh).catch((error) => {
+                    console.error('GPS stream push failed', error);
+                });
+            }, Math.max(5, settings.refresh_interval) * 1000);
+        }
+
+        function connectUnsStream() {
+            if (!window.EventSource) {
+                return;
+            }
+            if (unsEventSource) {
+                unsEventSource.close();
+            }
+            unsEventSource = new EventSource(UNS_STREAM_API);
+            unsEventSource.addEventListener('uns_update', () => {
+                refreshLayers().catch((error) => console.error('Stream refresh failed', error));
+            });
+            unsEventSource.onerror = () => {
+                if (unsEventSource) {
+                    unsEventSource.close();
+                    unsEventSource = null;
+                }
+            };
+        }
+
+        async function sendGps(lat, lng, speed) {
+            if (!settings.gps_enabled) {
+                return;
+            }
+            const now = Date.now();
+            if ((now - lastSentAt) < (settings.refresh_interval * 1000)) {
+                return;
+            }
+            lastSentAt = now;
+
+            try {
+                await safeFetch(GPS_STREAM_API, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        latitude: lat,
+                        longitude: lng,
+                        speed: speed ?? null,
+                        timestamp: new Date().toISOString(),
+                        consent_flag: true
+                    })
+                });
+            } catch (error) {
+                console.error('GPS upload failed', error);
+            }
+        }
+
+        function checkRouteProgress(currentPoint) {
+            if (!navigationState.active || !navigationState.routeCoordinates.length) {
+                return;
+            }
+
+            const nearest = nearestCoordinateIndex(currentPoint, navigationState.routeCoordinates);
+            const nextStepIndex = findStepIndexByWayPoint(navigationState.steps, nearest.nearestIndex);
+            if (nextStepIndex >= 0 && nextStepIndex !== navigationState.currentStepIndex) {
+                navigationState.currentStepIndex = nextStepIndex;
+                if (nextStepIndex !== navigationState.lastSpokenStep) {
+                    const instruction = navigationState.steps[nextStepIndex]?.instruction;
+                    if (instruction) {
+                        speak(instruction);
+                    }
+                    navigationState.lastSpokenStep = nextStepIndex;
+                }
+            }
+
+            renderNavigationStatus(currentPoint);
+
+            const now = Date.now();
+            if (nearest.nearestDistance > 50 && (now - navigationState.lastRerouteAt) > 15000) {
+                navigationState.lastRerouteAt = now;
+                rerouteFromCurrentLocation('off route');
+                return;
+            }
+
+            if (String(latestPrediction?.congestion || '').toLowerCase() === 'high' && (now - navigationState.lastTrafficRerouteAt) > 45000) {
+                navigationState.lastTrafficRerouteAt = now;
+                rerouteFromCurrentLocation('traffic spike');
+            }
+        }
+
+        function watchGps() {
+            if (!navigator.geolocation) {
+                document.getElementById('gps-state').textContent = 'GPS unsupported (rule fallback mode)';
+                setLowAccuracyMode(true, 'GPS unavailable');
+                return;
+            }
+            if (!settings.gps_enabled) {
+                document.getElementById('gps-state').textContent = 'GPS logging disabled in settings';
+                setLowAccuracyMode(true, 'GPS disabled');
+                return;
+            }
+            if (gpsWatchId !== null) {
+                navigator.geolocation.clearWatch(gpsWatchId);
+            }
+
+            gpsWatchId = navigator.geolocation.watchPosition(async (position) => {
+                userLat = position.coords.latitude;
+                userLng = position.coords.longitude;
+                latestSpeedKmh = position.coords.speed != null ? (position.coords.speed * 3.6) : null;
+
+                if (!userMarker) {
+                    userMarker = L.marker([userLat, userLng]).addTo(map).bindPopup('You are here');
+                } else {
+                    userMarker.setLatLng([userLat, userLng]);
+                }
+                map.setView([userLat, userLng], 14);
+
+                document.getElementById('gps-state').textContent = 'GPS active';
+                await sendGps(userLat, userLng, latestSpeedKmh);
+                checkRouteProgress({ lat: userLat, lng: userLng });
+            }, (error) => {
+                console.warn(error);
+                document.getElementById('gps-state').textContent = 'GPS denied (rule fallback mode)';
+                setLowAccuracyMode(true, 'GPS denied');
+            }, {
+                enableHighAccuracy: false,
+                timeout: 6000,
+                maximumAge: 4000
+            });
+        }
+
+        function colorForCongestion(level) {
+            const normalized = String(level || 'low').toLowerCase();
+            if (normalized === 'high') return '#ef4444';
+            if (normalized === 'medium') return '#f59e0b';
+            return '#22c55e';
+        }
+
+        async function refreshLayers() {
+            try {
+                const [gpsRes, previewRes, predictionRes, bestRes, congestionRes] = await Promise.all([
+                    safeFetch(`${API_BASE}/gps_log.php?minutes=30&limit=1800`),
+                    safeFetch(`${API_BASE}/train-model.php?mode=preview`),
+                    safeFetch(`${API_BASE}/predict.php?hybrid=1${userLat != null && userLng != null ? `&lat=${userLat}&lng=${userLng}` : ''}`),
+                    safeFetch(`${API_BASE}/best-zone.php${userLat != null && userLng != null ? `?source_lat=${userLat}&source_lng=${userLng}` : ''}`),
+                    safeFetch(LEGACY_UNS_CONGESTION)
+                ]);
+
+                const gpsPayload = await gpsRes.json();
+                const previewPayload = await previewRes.json();
+                const predictionPayload = await predictionRes.json();
+                const bestPayload = await bestRes.json();
+                const congestionPayload = await congestionRes.json();
+
+                const points = gpsPayload.data?.points || [];
+                const heatPoints = points.map(point => [point.lat, point.lng, point.intensity || 0.6]);
+                if (!heatLayer) {
+                    heatLayer = L.heatLayer(heatPoints, {
+                        radius: 25,
+                        blur: 18,
+                        maxZoom: 17,
+                        gradient: { 0.2: '#22c55e', 0.5: '#facc15', 0.8: '#ef4444' }
+                    }).addTo(map);
+                } else {
+                    heatLayer.setLatLngs(heatPoints);
+                }
+
+                pointClusterLayer.clearLayers();
+                points.slice(0, 800).forEach(point => {
+                    const marker = L.marker([point.lat, point.lng]);
+                    marker.bindPopup(`User: ${point.user_id || '-'}<br>Speed: ${point.speed ?? '-'} km/h<br>${point.recorded_at || ''}`);
+                    pointClusterLayer.addLayer(marker);
+                });
+
+                clusterZoneLayer.clearLayers();
+                const clusters = previewPayload.data?.clusters || [];
+                clusters.forEach(cluster => {
+                    L.circle([Number(cluster.latitude), Number(cluster.longitude)], {
+                        radius: Math.max(120, Number(cluster.density || 0) * 12),
+                        color: '#38bdf8',
+                        fillColor: '#0ea5e9',
+                        fillOpacity: 0.24
+                    }).bindPopup(`Cluster #${cluster.cluster_id}<br>Density: ${cluster.density}`).addTo(clusterZoneLayer);
+                });
+
+                congestionLayer.clearLayers();
+                const zones = congestionPayload.zones || [];
+                zones.forEach(zone => {
+                    const color = colorForCongestion(zone.congestion_level);
+                    L.circle([Number(zone.latitude), Number(zone.longitude)], {
+                        radius: 380,
+                        color,
+                        fillColor: color,
+                        fillOpacity: 0.18,
+                        weight: 2
+                    }).bindPopup(`<strong>${zone.zone_name}</strong><br>Congestion: ${String(zone.congestion_level || 'low').toUpperCase()}<br>Density: ${zone.current_density || 0}`).addTo(congestionLayer);
+                });
+
+                const prediction = predictionPayload.data || {};
+                latestPrediction = prediction;
+                const bestZone = bestPayload.data?.best_zone || null;
+                document.getElementById('best-zone-note').innerHTML = bestZone
+                    ? `<strong>${bestPayload.data?.message || 'Best zone recommendation available.'}</strong><br>Zone: ${bestZone.zone_name} | ETA ${bestZone.eta_minutes ?? '-'} min | Congestion ${bestZone.congestion_level}`
+                    : 'No best-zone recommendation available.';
+                if (!navigationState.active) {
+                    document.getElementById('route-meta').innerHTML = `Current congestion: <strong>${String(prediction.congestion || 'low').toUpperCase()}</strong><br>Source: ${prediction.source || 'rule'} | Confidence: ${prediction.confidence ?? '-'}`;
+                }
+            } catch (error) {
+                console.error('Layer refresh failed', error);
+            }
+        }
+
+        function toggleDestinationMode() {
+            const mode = document.querySelector('input[name="destination-mode"]:checked')?.value || 'coords';
+            const coordInputs = document.getElementById('coord-inputs');
+            const addressInputs = document.getElementById('address-inputs');
+            if (mode === 'address') {
+                coordInputs.classList.add('hidden');
+                addressInputs.classList.remove('hidden');
+            } else {
+                addressInputs.classList.add('hidden');
+                coordInputs.classList.remove('hidden');
+            }
+        }
+
+        async function resolveDestination() {
+            const mode = document.querySelector('input[name="destination-mode"]:checked')?.value || 'coords';
+            if (mode === 'address') {
+                const address = document.getElementById('dest-address').value.trim();
+                if (!address) {
+                    throw new Error('Please enter destination address.');
+                }
+                return geocodeAddress(address);
+            }
+            const lat = parseFloat(document.getElementById('dest-lat').value);
+            const lng = parseFloat(document.getElementById('dest-lng').value);
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+                throw new Error('Please enter valid destination coordinates.');
+            }
+            return { lat, lng };
+        }
+
+        async function optimizeRoute(destinationOverride = null, rerouteReason = '') {
+            if (userLat == null || userLng == null) {
+                alert('Allow GPS first to optimize route.');
+                return;
+            }
+
+            let destination = destinationOverride;
+            const start = { lat: userLat, lng: userLng };
+
+            try {
+                if (!destination) {
+                    destination = await resolveDestination();
+                }
+                activeDestination = destination;
+
+                const routePayload = await fetchRouteBundle(start, destination);
+                const data = routePayload.data || routePayload;
+                const normalRoute = data.normal_route || routePayload.normal_route || null;
+                const optimizedRoute = data.optimized_route || routePayload.optimized_route || normalRoute;
+                const bestZone = data.recommended_zone || routePayload.recommended_zone || null;
+                const altCount = (data.optimized_alternatives || routePayload.optimized_alternatives || []).length;
+
+                removeExistingRoutes();
+
+                normalLine = drawRouteLine(normalRoute, { color: '#ef4444', weight: 4, dashArray: '8,8' });
+                optimizedLine = drawRouteLine(optimizedRoute, {
+                    color: optimizedRoute?.is_fallback ? '#facc15' : '#22c55e',
+                    weight: 5,
+                    dashArray: optimizedRoute?.is_fallback ? '6,6' : undefined
+                });
+
+                const layers = [normalLine, optimizedLine].filter(Boolean);
+                if (layers.length) {
+                    map.fitBounds(L.featureGroup(layers).getBounds().pad(0.2));
+                }
+
+                const normalEta = normalRoute?.eta_minutes ?? '-';
+                const optimizedEta = optimizedRoute?.eta_minutes ?? '-';
+                const savedFromApi = Number(data.time_saved_minutes ?? routePayload.time_saved_minutes);
+                const saved = (Number.isFinite(normalEta) && Number.isFinite(optimizedEta))
+                    ? Math.max(0, normalEta - optimizedEta)
+                    : (Number.isFinite(savedFromApi) ? savedFromApi : '-');
+
+                if (optimizedRoute || normalRoute) {
+                    setActiveNavigation(optimizedRoute || normalRoute, destination, !rerouteReason);
+                }
+                const lowAccuracy = Boolean((optimizedRoute && optimizedRoute.is_fallback) || (normalRoute && normalRoute.is_fallback));
+                setLowAccuracyMode(lowAccuracy, lowAccuracy ? 'rule-based routing active' : 'live ORS guidance active');
+
+                const congestionNote = String(latestPrediction?.congestion || '').toLowerCase() === 'high'
+                    ? '<br><span class="text-yellow-200">High congestion detected. Faster profile applied.</span>'
+                    : '';
+                const rerouteNote = rerouteReason ? `<br><span class="text-cyan-200">Rerouted: ${rerouteReason}</span>` : '';
+
+                document.getElementById('route-meta').innerHTML =
+                    `Normal Route (red dashed): <strong>${normalEta} min</strong><br>` +
+                    `Optimized Route (green): <strong>${optimizedEta} min</strong><br>` +
+                    `Saved Time: <strong>${saved} min</strong><br>` +
+                    `Alternatives: <strong>${altCount}</strong>${congestionNote}${rerouteNote}`;
+
+                storeRouteHistory({
+                    created_at: new Date().toISOString(),
+                    source: start,
+                    destination,
+                    recommended_zone: bestZone,
+                    normal_eta: normalEta,
+                    optimized_eta: optimizedEta,
+                    normal_distance_km: normalRoute?.distance_km ?? null,
+                    optimized_distance_km: optimizedRoute?.distance_km ?? null,
+                    fallback_used: lowAccuracy,
+                    reroute_reason: rerouteReason || null
+                });
+            } catch (error) {
+                console.error(error);
+                const fallbackDestination = destination || activeDestination;
+                if (!fallbackDestination) {
+                    removeExistingRoutes();
+                    document.getElementById('route-meta').innerHTML = '<span class="text-yellow-200">Route unavailable, retry.</span>';
+                    return;
+                }
+
+                const fallbackRoute = buildRuleFallbackRoute(start, fallbackDestination);
+                removeExistingRoutes();
+                optimizedLine = drawRouteLine(fallbackRoute, { color: '#facc15', weight: 5, dashArray: '6,6' });
+                if (optimizedLine) {
+                    map.fitBounds(optimizedLine.getBounds().pad(0.2));
+                }
+                setActiveNavigation(fallbackRoute, fallbackDestination, false);
+                setLowAccuracyMode(true, 'rule-based routing active');
+                document.getElementById('route-meta').innerHTML = '<span class="text-yellow-200">Route service unavailable. Switched to low accuracy mode.</span>';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = await VitacityApp.requireSession({ redirectTo: '../login.html' });
+            if (!user) return;
+
+            initMap();
+            await loadSettings();
+
+            document.querySelectorAll('input[name="destination-mode"]').forEach(input => input.addEventListener('change', toggleDestinationMode));
+            toggleDestinationMode();
+            if (settings.gps_enabled) {
+                const allowed = await openGpsPermissionModal();
+                if (allowed) {
+                    watchGps();
+                    startGpsStreamTimer();
+                } else {
+                    document.getElementById('gps-state').textContent = 'GPS denied (manual mode)';
+                    setLowAccuracyMode(true, 'GPS permission not granted');
+                }
+            } else {
+                document.getElementById('gps-state').textContent = 'GPS disabled in UNS settings';
+                setLowAccuracyMode(true, 'GPS disabled');
+            }
+            document.getElementById('route-btn').addEventListener('click', () => optimizeRoute());
+            document.getElementById('voice-toggle').addEventListener('click', () => {
+                navigationState.voiceEnabled = !navigationState.voiceEnabled;
+                updateVoiceIndicator();
+            });
+            updateVoiceIndicator();
+            if (settings.gps_enabled) {
+                setLowAccuracyMode(false);
+            }
+            renderNavigationStatus();
+
+            await refreshLayers();
+            setInterval(refreshLayers, settings.refresh_interval * 1000);
+            connectUnsStream();
+        });
+    </script>
+</body>
+</html>

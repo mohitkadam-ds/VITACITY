@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNS Settings - VITACITY</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        body { background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 45%, #0ea5e9 100%); min-height: 100vh; }
+        .glass { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); backdrop-filter: blur(16px); border-radius: 20px; box-shadow: 0 12px 30px rgba(16,26,63,.25); }
+    </style>
+    <script src="/VITACITY/public/assets/js/security.js"></script>
+</head>
+<body class="p-4 md:p-8 text-white">
+    <div class="max-w-3xl mx-auto space-y-5">
+        <header class="glass p-6 flex flex-wrap gap-3 items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold"><i class="fa-solid fa-sliders mr-2"></i>UNS Settings</h1>
+                <p class="text-white/80">Administrator settings for GPS capture and refresh intervals.</p>
+            </div>
+            <div class="flex gap-2">
+                <a href="uns-dashboard.html" class="px-3 py-2 bg-white/20 rounded-xl hover:bg-white/30 transition">Dashboard</a>
+                <a href="uns-map.html" class="px-3 py-2 bg-white/20 rounded-xl hover:bg-white/30 transition">Map</a>
+                <a href="/VITACITY/private/login.php" class="px-3 py-2 bg-white/20 rounded-xl hover:bg-white/30 transition">Admin sign in</a>
+            </div>
+        </header>
+
+        <section class="glass p-6">
+            <form id="settings-form" class="space-y-4">
+                <label class="flex items-center justify-between bg-white/10 rounded-lg p-3">
+                    <span>Enable GPS Tracking</span>
+                    <input id="gps-enabled" type="checkbox" class="w-5 h-5" checked>
+                </label>
+
+                <div>
+                    <label class="block text-sm text-white/80 mb-1" for="refresh-interval">Refresh Interval (seconds)</label>
+                    <input id="refresh-interval" type="number" min="5" max="60" class="w-full rounded-lg p-2 text-gray-800" value="12">
+                </div>
+
+                <p id="ors-key-status" class="text-sm text-white/80">Routing key status will load from the server.</p>
+
+                <div>
+                    <label class="block text-sm text-white/80 mb-1" for="threshold">Congestion Threshold</label>
+                    <input id="threshold" type="number" min="5" max="200" class="w-full rounded-lg p-2 text-gray-800" value="20">
+                </div>
+
+                <div>
+                    <label class="block text-sm text-white/80 mb-1" for="preferences">Preferences</label>
+                    <textarea id="preferences" rows="4" class="w-full rounded-lg p-2 text-gray-800" placeholder="Optional operator notes"></textarea>
+                </div>
+
+                <button type="submit" class="px-4 py-2 bg-emerald-500 rounded-xl hover:bg-emerald-600 transition font-semibold">Save Settings</button>
+                <p id="save-status" class="text-sm text-white/80" role="status"></p>
+            </form>
+        </section>
+    </div>
+
+    <script>
+        let settingsCsrfToken = '';
+
+        function safeFetch(url, options = {}) {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 9000);
+            return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timeout));
+        }
+
+        function setSettingsDisabled(disabled) {
+            document.querySelectorAll('#settings-form input, #settings-form textarea, #settings-form button')
+                .forEach((element) => { element.disabled = disabled; });
+        }
+
+        async function loadSettings() {
+            const status = document.getElementById('save-status');
+            try {
+                const response = await safeFetch('/VITACITY/api/uns_settings.php', { credentials: 'same-origin' });
+                const settings = await response.json();
+                if (!response.ok) throw new Error(settings.message || 'Administrator sign in is required.');
+                settingsCsrfToken = settings.csrf_token || '';
+                document.getElementById('gps-enabled').checked = settings.gps_enabled !== false;
+                document.getElementById('refresh-interval').value = settings.refresh_interval || 12;
+                document.getElementById('threshold').value = settings.threshold || 20;
+                document.getElementById('preferences').value = settings.preferences || '';
+                document.getElementById('ors-key-status').textContent = settings.ors_api_key_configured
+                    ? 'Routing key is configured in the server environment.'
+                    : 'Routing key is not configured. Set OPENROUTESERVICE_API_KEY in the local .env file.';
+                setSettingsDisabled(false);
+                status.textContent = '';
+            } catch (error) {
+                setSettingsDisabled(true);
+                status.textContent = 'Administrator sign in is required. Use the admin sign in link above.';
+            }
+        }
+
+        async function saveSettings(event) {
+            event.preventDefault();
+            const payload = {
+                gps_enabled: document.getElementById('gps-enabled').checked,
+                refresh_interval: Math.max(5, parseInt(document.getElementById('refresh-interval').value || 12, 10)),
+                threshold: Math.max(5, parseInt(document.getElementById('threshold').value || 20, 10)),
+                preferences: document.getElementById('preferences').value.trim(),
+                api_endpoint: '/VITACITY/api/uns_congestion.php'
+            };
+
+            const saveStatus = document.getElementById('save-status');
+            saveStatus.textContent = 'Saving...';
+            try {
+                const response = await safeFetch('/VITACITY/api/uns_settings.php', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': settingsCsrfToken },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (!response.ok || result.success !== true) throw new Error(result.message || 'Save failed.');
+                saveStatus.textContent = 'Settings saved successfully.';
+            } catch (error) {
+                saveStatus.textContent = error.message || 'Save failed. Try again.';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            document.getElementById('settings-form').addEventListener('submit', saveSettings);
+            setSettingsDisabled(true);
+            await loadSettings();
+        });
+    </script>
+</body>
+</html>

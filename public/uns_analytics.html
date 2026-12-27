@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNS Analytics - VITACITY</title>
+    <link rel="stylesheet" href="https://cdn.tailwindcss.com">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>#main{max-width:900px;margin:auto;padding:2rem;}h2{margin-bottom:1rem;}</style>
+    <script src="/VITACITY/public/assets/js/security.js"></script>
+</head>
+<body class="bg-gradient-to-br from-purple-100 to-blue-100 min-h-screen">
+    <div id="main" class="glass-card rounded-2xl">
+        <h2 class="text-3xl font-bold text-purple-700 mb-4"><i class="fas fa-chart-line mr-2"></i> UNS Analytics</h2>
+        <div id="trend"></div>
+        <div id="peak"></div>
+        <div id="speed"></div>
+    </div>
+    <div id="distribution"></div>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+    function safeFetch(url, options = {}) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 5000);
+        const finalOptions = { ...options, signal: controller.signal };
+        return fetch(url, finalOptions).finally(() => clearTimeout(timeout));
+    }
+    const colorSchemes = {
+        default: ['#7c3aed','#f59e42','#10b981','#e5e7eb','#dc3545','#ffc107'],
+        dark: ['#6366f1','#fbbf24','#22d3ee','#f87171','#a3e635','#f472b6'],
+        pastel: ['#a5b4fc','#fcd34d','#6ee7b7','#fca5a5','#f9a8d4','#fbcfe8']
+    };
+    let currentScheme = 'default';
+    function getColor(i) { return colorSchemes[currentScheme][i%colorSchemes[currentScheme].length]; }
+    function renderCharts(data) {
+        // Defensive: fallback to empty arrays if missing
+        const trend = Array.isArray(data.trend) ? data.trend : [];
+        const peak = Array.isArray(data.peak_times) ? data.peak_times : [];
+        const areaDist = Array.isArray(data.area_distribution) ? data.area_distribution : [];
+        // Congestion Trend Line Chart
+        const trendCtx = document.createElement('canvas');
+        document.getElementById('trend').innerHTML = '<h3>Traffic Congestion Trends</h3>';
+        document.getElementById('trend').appendChild(trendCtx);
+        new Chart(trendCtx, {
+            type: 'line',
+            data: {
+                labels: trend.length ? trend.map(t=>`Hour ${t.hour}`) : ['No Data'],
+                datasets: [{
+                    label: 'Vehicles',
+                    data: trend.length ? trend.map(t=>t.density) : [0],
+                    borderColor: getColor(0),
+                    backgroundColor: getColor(0)+'33',
+                    fill: true
+                }]
+            },
+            options: {responsive:true}
+        });
+        // Peak Traffic Hours Bar Chart
+        const peakCtx = document.createElement('canvas');
+        document.getElementById('peak').innerHTML = '<h3>Peak Traffic Hours</h3>';
+        document.getElementById('peak').appendChild(peakCtx);
+        new Chart(peakCtx, {
+            type: 'bar',
+            data: {
+                labels: peak.length ? peak.map(p=>`Hour ${p.hour}`) : ['No Data'],
+                datasets: [{
+                    label: 'Vehicles',
+                    data: peak.length ? peak.map(p=>p.density) : [0],
+                    backgroundColor: getColor(1)
+                }]
+            },
+            options: {responsive:true}
+        });
+        // Average Speed Gauge
+        const speedCtx = document.createElement('canvas');
+        document.getElementById('speed').innerHTML = '<h3>Average Vehicle Speed</h3>';
+        document.getElementById('speed').appendChild(speedCtx);
+        new Chart(speedCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Speed','Max'],
+                datasets: [{
+                    data: [data.avg_speed||0, 80-(data.avg_speed||0)],
+                    backgroundColor: [getColor(2),getColor(3)]
+                }]
+            },
+            options: {responsive:true,cutout:'80%'}
+        });
+        // Traffic Distribution Pie Chart
+        const pieCtx = document.createElement('canvas');
+        document.getElementById('distribution').innerHTML = '<h3>Traffic Distribution by Area</h3>';
+        document.getElementById('distribution').appendChild(pieCtx);
+        new Chart(pieCtx, {
+            type: 'pie',
+            data: {
+                labels: areaDist.length ? areaDist.map(a=>a.area||'Unknown') : ['No Data'],
+                datasets: [{
+                    data: areaDist.length ? areaDist.map(a=>a.count) : [0],
+                    backgroundColor: areaDist.length ? areaDist.map((_,i)=>getColor(i)) : [getColor(0)]
+                }]
+            },
+            options: {responsive:true}
+        });
+    }
+    function loadAnalytics() {
+        safeFetch('/VITACITY/api/uns_analytics.php').then(res=>res.json()).then(data=>{
+            renderCharts(data);
+        }).catch(()=>{
+            renderCharts({});
+        });
+    }
+    function switchScheme(scheme) {
+        currentScheme = scheme;
+        loadAnalytics();
+    }
+    // Color scheme buttons
+    const schemeBtns = document.createElement('div');
+    schemeBtns.innerHTML = '<button onclick="switchScheme(\'default\')">Default</button> <button onclick="switchScheme(\'dark\')">Dark</button> <button onclick="switchScheme(\'pastel\')">Pastel</button>';
+    document.body.insertBefore(schemeBtns, document.getElementById('main'));
+    loadAnalytics();
+    setInterval(loadAnalytics, 10000); // Real-time update every 10s
+    </script>
+</body>
+</html>

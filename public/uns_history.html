@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNS History - VITACITY</title>
+    <link rel="stylesheet" href="https://cdn.tailwindcss.com">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>#main{max-width:900px;margin:auto;padding:2rem;}h2{margin-bottom:1rem;}</style>
+    <script src="/VITACITY/public/assets/js/security.js"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-100 to-purple-100 min-h-screen">
+    <div id="main" class="glass-card rounded-2xl">
+        <h2 class="text-3xl font-bold text-blue-700 mb-4"><i class="fas fa-history mr-2"></i> UNS Congestion History</h2>
+        <div id="history"></div>
+        <div id="incidents"></div>
+    </div>
+    <script>
+    function safeFetch(url, options = {}) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 5000);
+        const finalOptions = { ...options, signal: controller.signal };
+        return fetch(url, finalOptions).finally(() => clearTimeout(timeout));
+    }
+    safeFetch('/VITACITY/api/uns_history.php').then(res=>res.json()).then(data=>{
+        let histHtml='<h3>Past Congestion Records</h3><ul>';
+        data.history.forEach(h=>histHtml+=`<li>${h.timestamp}: Zone ${h.zone_id} - ${h.congestion_level}</li>`);
+        histHtml+='</ul>';
+        document.getElementById('history').innerHTML=histHtml;
+        let incHtml='<h3>Traffic Incident Logs</h3><ul>';
+        data.incidents.forEach(i=>incHtml+=`<li>${i.timestamp}: ${i.description}</li>`);
+        incHtml+='</ul>';
+        document.getElementById('incidents').innerHTML=incHtml;
+    });
+    </script>
+</body>
+</html>

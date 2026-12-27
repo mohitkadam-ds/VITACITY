@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNS Congestion Map - VITACITY</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <style>
+        #map { height: 90vh; width: 100%; }
+    </style>
+    <script src="/VITACITY/public/assets/js/security.js"></script>
+</head>
+<body>
+    <h2 style="text-align:center; margin:20px;">Urban Nervous System (UNS) Congestion Map</h2>
+    <div id="map"></div>
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+    function safeFetch(url, options = {}) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 5000);
+        const finalOptions = { ...options, signal: controller.signal };
+        return fetch(url, finalOptions).finally(() => clearTimeout(timeout));
+    }
+    // Load congestion data
+    safeFetch('/VITACITY/api/uns_congestion.php')
+      .then(res => res.json())
+      .then(data => {
+        const map = L.map('map').setView([19.2183, 72.9781], 13); // Default center
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 18,
+        }).addTo(map);
+        data.zones.forEach(zone => {
+          let color = '#28a745'; // low
+          if (zone.congestion_level === 'medium') color = '#ffc107';
+          if (zone.congestion_level === 'high') color = '#dc3545';
+          L.circle([zone.latitude, zone.longitude], {
+            color,
+            fillColor: color,
+            fillOpacity: 0.5,
+            radius: 500
+          }).addTo(map)
+            .bindPopup(`<b>${zone.zone_name}</b><br>Congestion: <span style='color:${color}'>${zone.congestion_level}</span><br>Current: ${zone.current_density}<br>Historical: ${zone.historical_density}`);
+        });
+      });
+    </script>
+</body>
+</html>

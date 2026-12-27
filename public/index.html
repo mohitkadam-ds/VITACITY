@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VITACITY - Smart Parking Urban Nervous System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(34, 197, 94, 0.18), transparent 28%),
+                radial-gradient(circle at top right, rgba(59, 130, 246, 0.18), transparent 30%),
+                linear-gradient(135deg, #07203f 0%, #0b3f66 52%, #ebf4ff 52%, #f8fafc 100%);
+            min-height: 100vh;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.55);
+            box-shadow: 0 24px 60px rgba(7, 32, 63, 0.14);
+        }
+
+        .hero-card {
+            background: linear-gradient(135deg, rgba(7, 32, 63, 0.96), rgba(16, 185, 129, 0.82));
+        }
+
+        .zone-card {
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .zone-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 18px 42px rgba(15, 23, 42, 0.14);
+        }
+    </style>
+    <script src="/VITACITY/public/assets/js/security.js"></script>
+</head>
+<body class="text-slate-900">
+    <div class="max-w-7xl mx-auto px-4 py-6">
+        <nav class="glass-panel rounded-3xl px-6 py-4 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+                <h1 class="text-2xl font-extrabold text-slate-900">
+                    <i class="fas fa-car-side text-emerald-500 mr-2"></i>
+                    VITACITY
+                </h1>
+                <p class="text-sm text-slate-600">Smart Parking Urban Nervous System for Solapur</p>
+            </div>
+
+            <div id="guest-nav" class="flex flex-wrap gap-3">
+                <a href="register.html" class="px-5 py-2.5 rounded-full bg-emerald-500 text-white font-semibold hover:bg-emerald-600 transition">Register</a>
+                <a href="login.html" class="px-5 py-2.5 rounded-full bg-slate-900 text-white font-semibold hover:bg-slate-700 transition">Login</a>
+            </div>
+
+            <div id="user-nav" class="hidden flex-wrap items-center gap-3">
+                <span id="user-welcome" class="text-sm font-medium text-slate-700"></span>
+                <a href="dashboard.html" class="px-5 py-2.5 rounded-full bg-slate-900 text-white font-semibold hover:bg-slate-700 transition">Dashboard</a>
+                <a href="select_vehicle.html?next=booking.html" class="px-5 py-2.5 rounded-full bg-emerald-500 text-white font-semibold hover:bg-emerald-600 transition">Book Parking</a>
+                <button onclick="logout()" class="px-5 py-2.5 rounded-full bg-rose-500 text-white font-semibold hover:bg-rose-600 transition">Logout</button>
+            </div>
+        </nav>
+
+        <section class="hero-card rounded-[2rem] px-8 py-12 mt-6 text-white">
+            <div class="grid gap-8 lg:grid-cols-[1.3fr_0.9fr] lg:items-center">
+                <div>
+                    <p class="text-sm uppercase tracking-[0.35em] text-emerald-200 mb-4">AI Powered Parking Network</p>
+                    <h2 class="text-4xl md:text-5xl font-extrabold leading-tight">Book slots, track congestion, and move through the city with live parking intelligence.</h2>
+                    <p class="mt-5 text-lg text-slate-100 max-w-2xl">
+                        VITACITY combines real-time zone occupancy, predictive congestion insights, complaint handling, and GPS-powered UNS analytics in one deployable platform.
+                    </p>
+                    <div class="flex flex-wrap gap-3 mt-8">
+                        <a href="select_vehicle.html?next=booking.html" class="px-6 py-3 rounded-full bg-white text-slate-900 font-semibold hover:bg-slate-100 transition">Start Booking</a>
+                        <a href="complaint.html" class="px-6 py-3 rounded-full border border-white/40 font-semibold hover:bg-white/10 transition">Report an Issue</a>
+                        <a href="uns_analytics.html" class="px-6 py-3 rounded-full border border-emerald-200/50 font-semibold hover:bg-emerald-500/20 transition">View UNS Analytics</a>
+                    </div>
+                </div>
+
+                <div class="glass-panel rounded-3xl p-6 text-slate-900">
+                    <h3 class="text-xl font-bold mb-4">System Snapshot</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="rounded-2xl bg-slate-950 text-white p-4">
+                            <p class="text-sm text-slate-300">Zones</p>
+                            <p class="text-3xl font-bold" id="total-zones">0</p>
+                        </div>
+                        <div class="rounded-2xl bg-emerald-50 p-4">
+                            <p class="text-sm text-slate-500">Available Slots</p>
+                            <p class="text-3xl font-bold text-emerald-600" id="total-available">0</p>
+                        </div>
+                        <div class="rounded-2xl bg-rose-50 p-4">
+                            <p class="text-sm text-slate-500">Occupied</p>
+                            <p class="text-3xl font-bold text-rose-600" id="total-occupied">0</p>
+                        </div>
+                        <div class="rounded-2xl bg-sky-50 p-4">
+                            <p class="text-sm text-slate-500">Avg Occupancy</p>
+                            <p class="text-3xl font-bold text-sky-600" id="avg-occupancy">0%</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid gap-6 lg:grid-cols-[1fr_1.3fr] mt-8">
+            <div class="glass-panel rounded-3xl p-6">
+                <h3 class="text-2xl font-bold mb-4">AI Congestion Prediction</h3>
+                <p class="text-slate-600 mb-6">Select a zone and look ahead to estimate congestion before you leave.</p>
+
+                <div class="space-y-4">
+                    <div>
+                        <label for="predict-zone" class="block text-sm font-semibold text-slate-700 mb-2">Zone</label>
+                        <select id="predict-zone" class="w-full rounded-2xl border border-slate-200 px-4 py-3 bg-white">
+                            <option value="">Loading zones...</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="hours-ahead" class="block text-sm font-semibold text-slate-700 mb-2">Hours Ahead</label>
+                        <input type="number" id="hours-ahead" value="2" min="1" max="24" class="w-full rounded-2xl border border-slate-200 px-4 py-3 bg-white">
+                    </div>
+
+                    <button onclick="predictCongestion()" class="w-full rounded-2xl bg-slate-900 text-white font-semibold py-3 hover:bg-slate-700 transition">
+                        Predict Congestion
+                    </button>
+                </div>
+
+                <div id="prediction-result" class="hidden mt-6 rounded-3xl bg-slate-50 border border-slate-200 p-5">
+                    <div class="flex items-center justify-between gap-4">
+                        <div>
+                            <p class="text-sm text-slate-500">Predicted Occupancy</p>
+                            <p id="predicted-occupancy" class="text-3xl font-extrabold text-slate-900">0%</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-slate-500">Confidence</p>
+                            <p id="confidence-score" class="text-2xl font-bold text-emerald-600">0%</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-slate-500">Urgency</p>
+                            <p id="urgency-level" class="text-2xl font-bold text-amber-600">NORMAL</p>
+                        </div>
+                    </div>
+                    <div class="mt-5 space-y-3 text-sm text-slate-600">
+                        <p><span class="font-semibold text-slate-800">Observer:</span> <span id="agent-observer"></span></p>
+                        <p><span class="font-semibold text-slate-800">Memory:</span> <span id="agent-memory"></span></p>
+                        <p><span class="font-semibold text-slate-800">Decision:</span> <span id="agent-decision"></span></p>
+                        <p><span class="font-semibold text-slate-800">Action:</span> <span id="agent-action"></span></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-panel rounded-3xl p-6">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+                    <div>
+                        <h3 class="text-2xl font-bold">Live Parking Zones</h3>
+                        <p class="text-slate-600">Current availability, occupancy, and dynamic pricing across the city.</p>
+                    </div>
+                    <a href="select_vehicle.html?next=booking.html" class="inline-flex items-center justify-center rounded-full bg-emerald-500 text-white font-semibold px-5 py-3 hover:bg-emerald-600 transition">Open Booking Flow</a>
+                </div>
+                <div id="zones-container" class="grid md:grid-cols-2 gap-4">
+                    <div class="col-span-full rounded-2xl bg-slate-50 p-8 text-center text-slate-500">Loading zones...</div>
+                </div>
+            </div>
+        </section>
+
+        <footer class="py-8 text-center text-sm text-slate-100">
+            Team Tech Titan | VITACITY deployable platform for booking, GPS ingestion, and congestion analytics.
+        </footer>
+    </div>
+
+    <script src="assets/js/session.js"></script>
+<script>
+    const API_URL = window.location.origin + '/VITACITY';
+
+        function safeFetch(url, options = {}) {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 5000);
+            const finalOptions = { ...options, signal: controller.signal };
+            return fetch(url, finalOptions).finally(() => clearTimeout(timeout));
+        }
+
+    async function setNavigation() {
+        try {
+            const user = await VitacityApp.loadSessionProfile();
+            if (user) {
+                document.getElementById('guest-nav').classList.add('hidden');
+                document.getElementById('user-nav').classList.remove('hidden');
+                document.getElementById('user-welcome').textContent = `Hello, ${user.full_name}`;
+                return;
+            }
+        } catch (_) {
+            VitacityApp.clearSessionProfile();
+        }
+
+        document.getElementById('guest-nav').classList.remove('hidden');
+        document.getElementById('user-nav').classList.add('hidden');
+    }
+
+    function logout() {
+        VitacityApp.logout('index.html');
+    }
+
+    function updateStats(zones) {
+        const totalZones = zones.length;
+        const totalAvailable = zones.reduce((sum, zone) => sum + zone.available, 0);
+        const totalOccupied = zones.reduce((sum, zone) => sum + zone.occupied, 0);
+        const avgOccupancy = totalZones ? zones.reduce((sum, zone) => sum + zone.occupancy_percent, 0) / totalZones : 0;
+
+        document.getElementById('total-zones').textContent = totalZones;
+        document.getElementById('total-available').textContent = totalAvailable;
+        document.getElementById('total-occupied').textContent = totalOccupied;
+        document.getElementById('avg-occupancy').textContent = `${avgOccupancy.toFixed(1)}%`;
+    }
+
+    function populateZoneSelector(zones) {
+        document.getElementById('predict-zone').innerHTML = `
+            <option value="">Select zone...</option>
+            ${zones.map(zone => `<option value="${zone.id}">${zone.name} (${zone.id})</option>`).join('')}
+        `;
+    }
+
+    function displayZones(zones) {
+        const container = document.getElementById('zones-container');
+        container.innerHTML = zones.map(zone => `
+            <div class="zone-card rounded-3xl border border-slate-200 bg-white p-5">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <h4 class="text-lg font-bold text-slate-900">${zone.name}</h4>
+                        <p class="text-sm text-slate-500">${zone.id}</p>
+                    </div>
+                    <span class="rounded-full px-3 py-1 text-xs font-semibold ${
+                        zone.congestion === 'High'
+                            ? 'bg-rose-100 text-rose-700'
+                            : zone.congestion === 'Medium'
+                                ? 'bg-amber-100 text-amber-700'
+                                : 'bg-emerald-100 text-emerald-700'
+                    }">${zone.congestion}</span>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3 mt-5 text-center">
+                    <div class="rounded-2xl bg-slate-50 p-3">
+                        <p class="text-xs text-slate-500">Available</p>
+                        <p class="text-xl font-bold text-emerald-600">${zone.available}</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-50 p-3">
+                        <p class="text-xs text-slate-500">Occupied</p>
+                        <p class="text-xl font-bold text-rose-600">${zone.occupied}</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-50 p-3">
+                        <p class="text-xs text-slate-500">Price</p>
+                        <p class="text-xl font-bold text-slate-900">Rs ${zone.price}</p>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async function loadZones() {
+        try {
+            const response = await safeFetch(`${API_URL}/api/zones.php`, { credentials: 'same-origin' });
+            const data = await response.json();
+            const zones = data.zones || [];
+            displayZones(zones);
+            updateStats(zones);
+            populateZoneSelector(zones);
+        } catch (error) {
+            console.error('Zones load failed:', error);
+            document.getElementById('zones-container').innerHTML = '<div class="col-span-full rounded-2xl bg-rose-50 p-8 text-center text-rose-600">Unable to load parking zones right now.</div>';
+        }
+    }
+
+    async function predictCongestion() {
+        const zoneId = document.getElementById('predict-zone').value;
+        const hoursAhead = Math.max(1, Math.min(24, parseInt(document.getElementById('hours-ahead').value || '2', 10)));
+
+        if (!zoneId) {
+            alert('Please select a zone first.');
+            return;
+        }
+
+        try {
+            const response = await safeFetch(`${API_URL}/api/ai/predict.php?zone_id=${encodeURIComponent(zoneId)}&hours_ahead=${hoursAhead}`, {
+                credentials: 'same-origin'
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.message || data.error || 'Prediction failed');
+            }
+
+            document.getElementById('prediction-result').classList.remove('hidden');
+            document.getElementById('predicted-occupancy').textContent = `${data.predicted_occupancy || 0}%`;
+            document.getElementById('confidence-score').textContent = `${Math.round((data.confidence || 0) * 100)}%`;
+            document.getElementById('urgency-level').textContent = String(data.urgency || 'normal').toUpperCase();
+            document.getElementById('agent-observer').textContent = data.agent_analysis?.observer || 'No observer insight available.';
+            document.getElementById('agent-memory').textContent = data.agent_analysis?.memory || 'No memory insight available.';
+            document.getElementById('agent-decision').textContent = data.agent_analysis?.decision || 'No decision insight available.';
+            document.getElementById('agent-action').textContent = data.agent_analysis?.action_needed ? 'Action required' : 'No action required';
+        } catch (error) {
+            alert(error.message || 'Unable to predict congestion right now.');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        await setNavigation();
+        await loadZones();
+    });
+</script>
+</body>
+</html>
+
+

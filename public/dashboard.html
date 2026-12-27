@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - VITACITY</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .sidebar {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255, 255, 255, 0.2);
+            height: 100vh;
+            top: 0;
+            left: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scrollbar-width: thin;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        .animate-slide-up {
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-item {
+            transition: all 0.3s ease;
+            border-radius: 12px;
+            margin: 4px 8px;
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateX(4px);
+        }
+
+        .nav-item.active {
+            background: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .booking-card {
+            cursor: pointer;
+        }
+
+        .booking-card:hover {
+            transform: translateY(-2px);
+            transition: transform 0.2s ease;
+        }
+
+        .fas {
+            font-weight: 900;
+        }
+
+        .fa, .fas, .fab {
+            display: inline-block;
+        }
+
+        .qr-json {
+            max-height: 150px;
+            overflow-y: auto;
+            word-break: break-word;
+            font-size: 12px;
+            white-space: pre-wrap;
+        }
+    </style>
+    <script src="/VITACITY/public/assets/js/security.js"></script>
+</head>
+<body class="animate-fade-in">
+    <!-- Sidebar -->
+    <div class="sidebar fixed left-0 top-0 h-full w-64 z-10 hidden lg:block">
+        <div class="p-6">
+            <div class="flex items-center space-x-3 mb-8">
+                <div class="w-10 h-10 bg-white bg-opacity-20 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-car text-white text-xl"></i>
+                </div>
+                <h1 class="text-xl font-bold text-white">VITACITY</h1>
+            </div>
+
+            <nav class="space-y-2">
+                <a href="dashboard.html" class="nav-item active flex items-center space-x-3 px-4 py-3 text-white">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="select_vehicle.html?next=booking.html" class="nav-item flex items-center space-x-3 px-4 py-3 text-white">
+                    <i class="fas fa-parking"></i>
+                    <span>Book Parking</span>
+                </a>
+                <a href="add_vehicle.html" class="nav-item flex items-center space-x-3 px-4 py-3 text-white">
+                    <i class="fas fa-car-side"></i>
+                    <span>Add Vehicle</span>
+                </a>
+                <a href="my_vehicles.html" class="nav-item flex items-center space-x-3 px-4 py-3 text-white">
+                    <i class="fas fa-list"></i>
+                    <span>My Vehicles</span>
+                </a>
+                <a href="qr-scanner.html" class="nav-item flex items-center space-x-3 px-4 py-3 text-white">
+                    <i class="fas fa-qrcode"></i>
+                    <span>Scan QR</span>
+                </a>
+                <a href="complaint.html" class="nav-item flex items-center space-x-3 px-4 py-3 text-white">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <span>Report Issue</span>
+                </a>
+                <a href="index.html" class="nav-item flex items-center space-x-3 px-4 py-3 text-white">
+                    <i class="fas fa-map"></i>
+                    <span>View Zones</span>
+                </a>
+                <a href="gold-membership.html" class="nav-item flex items-center space-x-3 px-4 py-3 text-white">
+                    <i class="fas fa-crown"></i>
+                    <span>Membership</span>
+                </a>
+                <a href="/VITACITY/uns/uns-dashboard.html" class="nav-item flex items-center space-x-3 px-4 py-3 text-white">
+                    <i class="fas fa-robot"></i>
+                    <span>UNS AI Module</span>
+                </a>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="lg:ml-64">
+        <!-- Header -->
+        <header class="glass-card m-4 rounded-2xl p-6 mb-6 animate-slide-up">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between">
+                <div class="mb-4 lg:mb-0">
+                    <h1 class="text-3xl font-bold gradient-text mb-2">Welcome back, <span id="user-greeting-name"></span>!</h1>
+                    <p class="text-gray-600">Here's what's happening with your parking today</p>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-2 bg-purple-100 px-4 py-2 rounded-xl">
+                        <i class="fas fa-crown text-purple-600"></i>
+                        <span class="font-medium text-purple-700" id="header-membership">Bronze</span>
+                    </div>
+                    <div class="flex items-center space-x-2 bg-green-100 px-4 py-2 rounded-xl">
+                        <i class="fas fa-gift text-green-600"></i>
+                        <span class="font-medium text-green-700" id="header-points">0</span>
+                    </div>
+                    <button onclick="logout()" class="px-6 py-2 bg-red-500 text-white rounded-xl hover:bg-red-600 transition flex items-center space-x-2">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>Logout</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mx-4 mb-8">
+            <div class="stat-card rounded-2xl p-6 animate-slide-up" style="animation-delay: 0.1s">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">Total Bookings</p>
+                        <p class="text-3xl font-bold text-gray-800" id="total-bookings">0</p>
+                    </div>
+                    <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-calendar-check text-blue-600 text-xl"></i>
+                    </div>
+                </div>
+                <div class="flex items-center text-green-600">
+                    <i class="fas fa-arrow-up text-sm mr-1"></i>
+                    <span class="text-sm font-medium">+12% from last month</span>
+                </div>
+            </div>
+
+            <div class="stat-card rounded-2xl p-6 animate-slide-up" style="animation-delay: 0.2s">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">Reward Points</p>
+                        <p class="text-3xl font-bold text-gray-800" id="points">0</p>
+                    </div>
+                    <div class="w-12 h-12 bg-yellow-100 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-gift text-yellow-600 text-xl"></i>
+                    </div>
+                </div>
+                <div class="flex items-center text-green-600">
+                    <i class="fas fa-arrow-up text-sm mr-1"></i>
+                    <span class="text-sm font-medium">+5% this week</span>
+                </div>
+            </div>
+
+            <div class="stat-card rounded-2xl p-6 animate-slide-up" style="animation-delay: 0.3s">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">Money Saved</p>
+                        <p class="text-3xl font-bold text-gray-800" id="savings">&#8377;0</p>
+                    </div>
+                    <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-rupee-sign text-green-600 text-xl"></i>
+                    </div>
+                </div>
+                <div class="flex items-center text-green-600">
+                    <i class="fas fa-arrow-up text-sm mr-1"></i>
+                    <span class="text-sm font-medium">&#8377;250 this month</span>
+                </div>
+            </div>
+
+            <div class="stat-card rounded-2xl p-6 animate-slide-up" style="animation-delay: 0.4s">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">Membership</p>
+                        <p class="text-3xl font-bold text-gray-800" id="membership">Bronze</p>
+                    </div>
+                    <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-crown text-purple-600 text-xl"></i>
+                    </div>
+                </div>
+                <div class="flex items-center text-blue-600">
+                    <i class="fas fa-info-circle text-sm mr-1"></i>
+                    <span class="text-sm font-medium">Upgrade available</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mx-4 mb-8">
+            <!-- Active Bookings -->
+            <div class="lg:col-span-2 space-y-6">
+                <div class="glass-card rounded-2xl p-6 animate-slide-up" style="animation-delay: 0.5s">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800 flex items-center">
+                            <i class="fas fa-clock text-blue-600 mr-3"></i>
+                            Active Bookings
+                        </h2>
+                        <a href="select_vehicle.html?next=booking.html" class="px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition flex items-center space-x-2">
+                            <i class="fas fa-plus"></i>
+                            <span>Book New</span>
+                        </a>
+                    </div>
+                    <div id="active-bookings">
+                        <div class="text-center py-12">
+                            <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i class="fas fa-parking text-gray-400 text-2xl"></i>
+                            </div>
+                            <p class="text-gray-500 text-lg mb-2">No active bookings</p>
+                            <p class="text-gray-400 text-sm mb-4">Your parking slots will appear here</p>
+                            <a href="select_vehicle.html?next=booking.html" class="inline-flex items-center px-6 py-3 bg-purple-600 text-white rounded-xl hover:bg-purple-700 transition">
+                                <i class="fas fa-parking mr-2"></i>
+                                Book Your First Slot
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Booking History -->
+                <div class="glass-card rounded-2xl p-6 animate-slide-up" style="animation-delay: 0.6s">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800 flex items-center">
+                            <i class="fas fa-history text-green-600 mr-3"></i>
+                            Recent Bookings
+                        </h2>
+                        <button class="px-4 py-2 text-gray-600 hover:text-gray-800 transition">
+                            View All
+                        </button>
+                    </div>
+                    <div id="booking-history">
+                        <div class="text-center py-8">
+                            <i class="fas fa-spinner text-2xl text-gray-400 mb-2"></i>
+                            <p class="text-gray-500">Loading booking history...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile & Quick Actions -->
+            <div class="space-y-6">
+                <!-- Profile Card -->
+                <div class="glass-card rounded-2xl p-6 animate-slide-up" style="animation-delay: 0.7s">
+                    <div class="flex items-center space-x-4 mb-6">
+                        <div class="w-16 h-16 bg-gradient-to-br from-purple-500 to-blue-500 rounded-2xl flex items-center justify-center">
+                            <i class="fas fa-user text-white text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-800" id="user-name">User</h3>
+                            <p class="text-gray-600" id="user-email">user@example.com</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
+                            <div class="flex items-center space-x-3">
+                                <i class="fas fa-phone text-red-500"></i>
+                                <span class="text-sm text-gray-600">Emergency</span>
+                            </div>
+                            <span class="text-sm font-medium" id="emergency-contact">-</span>
+                        </div>
+
+                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
+                            <div class="flex items-center space-x-3">
+                                <i class="fas fa-map-marker-alt text-blue-500"></i>
+                                <span class="text-sm text-gray-600">Location</span>
+                            </div>
+                            <span class="text-sm font-medium">Solapur</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="glass-card rounded-2xl p-6 animate-slide-up" style="animation-delay: 0.8s">
+                    <h3 class="text-xl font-bold text-gray-800 mb-6 flex items-center">
+                        <i class="fas fa-bolt text-yellow-600 mr-3"></i>
+                        Quick Actions
+                    </h3>
+
+                    <div class="space-y-3">
+                        <a href="select_vehicle.html?next=booking.html" class="flex items-center space-x-3 w-full p-4 bg-gradient-to-r from-purple-500 to-blue-500 text-white rounded-xl hover:from-purple-600 hover:to-blue-600 transition">
+                            <i class="fas fa-parking"></i>
+                            <span class="font-medium">Book Parking</span>
+                        </a>
+
+                        <a href="add_vehicle.html" class="flex items-center space-x-3 w-full p-4 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition">
+                            <i class="fas fa-car-side"></i>
+                            <span class="font-medium">Add Vehicle</span>
+                        </a>
+
+                        <a href="my_vehicles.html" class="flex items-center space-x-3 w-full p-4 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition">
+                            <i class="fas fa-list"></i>
+                            <span class="font-medium">My Vehicles</span>
+                        </a>
+
+                        <button onclick="openUserQrModal()" class="flex items-center space-x-3 w-full p-4 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition">
+                            <i class="fas fa-id-badge"></i>
+                            <span class="font-medium">My QR Identity</span>
+                        </button>
+
+                        <a href="qr-scanner.html" class="flex items-center space-x-3 w-full p-4 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition">
+                            <i class="fas fa-qrcode"></i>
+                            <span class="font-medium">Scan QR Code</span>
+                        </a>
+
+                        <a href="complaint.html" class="flex items-center space-x-3 w-full p-4 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <span class="font-medium">Report Issue</span>
+                        </a>
+
+                        <a href="gold-membership.html" class="flex items-center space-x-3 w-full p-4 bg-gradient-to-r from-yellow-400 to-orange-500 text-white rounded-xl hover:from-yellow-500 hover:to-orange-600 transition">
+                            <i class="fas fa-crown"></i>
+                            <span class="font-medium">Upgrade Membership</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Emergency Contacts -->
+                <div class="glass-card rounded-2xl p-6 animate-slide-up" style="animation-delay: 0.9s">
+                    <h3 class="text-xl font-bold text-gray-800 mb-6 flex items-center">
+                        <i class="fas fa-shield-alt text-red-600 mr-3"></i>
+                        Emergency
+                    </h3>
+
+                    <div class="space-y-3">
+                        <button class="flex items-center space-x-3 w-full p-3 bg-red-100 text-red-700 rounded-xl hover:bg-red-200 transition">
+                            <i class="fas fa-phone"></i>
+                            <span>SOS Call</span>
+                        </button>
+
+                        <a href="emergency-contacts.html" class="flex items-center space-x-3 w-full p-3 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition">
+                            <i class="fas fa-address-book"></i>
+                            <span>Emergency Contacts</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- UNS Analytics Section -->
+        <div class="glass-card rounded-2xl p-6 animate-slide-up m-4">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-brain text-purple-600 mr-3"></i>
+                UNS Congestion Analytics
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div id="uns-trend"></div>
+                <div id="uns-peak"></div>
+                <div id="uns-speed"></div>
+                <div id="uns-alerts"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Menu Button -->
+    <button class="lg:hidden fixed bottom-6 right-6 w-14 h-14 bg-purple-600 text-white rounded-full shadow-lg hover:bg-purple-700 transition z-50" onclick="toggleMobileMenu()">
+        <i class="fas fa-bars"></i>
+    </button>
+
+        <!-- Mobile Menu Overlay -->
+        <div id="mobile-menu" class="lg:hidden fixed inset-0 bg-black bg-opacity-50 z-40 hidden">
+        <div class="sidebar absolute left-0 top-0 h-full w-64">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-8">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-white bg-opacity-20 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-car text-white text-xl"></i>
+                        </div>
+                        <h1 class="text-xl font-bold text-white">VITACITY</h1>
+                    </div>
+                    <button onclick="toggleMobileMenu()" class="text-white">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <nav class="space-y-2">
+                    <a href="dashboard.html" class="nav-item active flex items-center space-x-3 px-4 py-3 text-white">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="select_vehicle.html?next=booking.html" class="nav-item flex items-center space-x-3 px-4 py-3 text-white">
+                        <i class="fas fa-parking"></i>
+                        <span>Book Parking</span>
+                    </a>
+                    <a href="add_vehicle.html" class="nav-item flex items-center space-x-3 px-4 py-3 text-white">
+                        <i class="fas fa-car-side"></i>
+                        <span>Add Vehicle</span>
+                    </a>
+                    <a href="my_vehicles.html" class="nav-item flex items-center space-x-3 px-4 py-3 text-white">
+                        <i class="fas fa-list"></i>
+                        <span>My Vehicles</span>
+                    </a>
+                    <a href="qr-scanner.html" class="nav-item flex items-center space-x-3 px-4 py-3 text-white">
+                        <i class="fas fa-qrcode"></i>
+                        <span>Scan QR</span>
+                    </a>
+                    <a href="complaint.html" class="nav-item flex items-center space-x-3 px-4 py-3 text-white">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <span>Report Issue</span>
+                    </a>
+                    <a href="index.html" class="nav-item flex items-center space-x-3 px-4 py-3 text-white">
+                        <i class="fas fa-map"></i>
+                        <span>View Zones</span>
+                    </a>
+                    <a href="gold-membership.html" class="nav-item flex items-center space-x-3 px-4 py-3 text-white">
+                        <i class="fas fa-crown"></i>
+                        <span>Membership</span>
+                    </a>
+                    <a href="/VITACITY/uns/uns-dashboard.html" class="nav-item flex items-center space-x-3 px-4 py-3 text-white">
+                        <i class="fas fa-robot"></i>
+                        <span>UNS AI Module</span>
+                    </a>
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    <!-- User QR Modal -->
+    <div id="user-qr-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-card rounded-2xl p-6 w-full max-w-md">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-bold text-gray-800">Your QR Identity</h3>
+                <button onclick="closeUserQrModal()" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="text-center">
+                <img id="user-qr-image" alt="User QR" class="mx-auto rounded-xl border border-gray-200 w-64 h-64 object-contain" />
+                <pre class="qr-json mt-4 text-sm text-gray-600 text-left" id="user-qr-token">Loading...</pre>
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/js/session.js"></script>
+<script>
+    const API_URL = window.location.origin + '/VITACITY';
+
+        function safeFetch(url, options = {}) {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 5000);
+            const finalOptions = { ...options, signal: controller.signal };
+            return fetch(url, finalOptions).finally(() => clearTimeout(timeout));
+        }
+    let currentUser = null;
+    let emergencyContact = JSON.parse(localStorage.getItem('vitacity_emergency_contact') || '{}');
+    const inrFormatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
+
+    function formatINR(value) {
+        return inrFormatter.format(Number(value || 0));
+    }
+
+    function applyUserProfile(user) {
+        currentUser = user;
+        document.getElementById('user-greeting-name').textContent = user.full_name || '';
+        document.getElementById('user-name').textContent = user.full_name || '';
+        document.getElementById('user-email').textContent = user.email || '';
+        document.getElementById('membership').textContent = user.tier || 'Bronze';
+        document.getElementById('points').textContent = user.reward_points || 0;
+        document.getElementById('header-membership').textContent = user.tier || 'Bronze';
+        document.getElementById('header-points').textContent = user.reward_points || 0;
+        document.getElementById('emergency-contact').textContent = emergencyContact.name ? `${emergencyContact.name} - ${emergencyContact.phone}` : 'Not set';
+    }
+
+    async function loadEmergencyContact() {
+        try {
+            const payload = await VitacityApp.api('/user/get_emergency_contact.php');
+            const primary = payload.data?.primary_contact;
+            if (primary) {
+                emergencyContact = { name: primary.name, phone: primary.phone };
+                localStorage.setItem('vitacity_emergency_contact', JSON.stringify(emergencyContact));
+                document.getElementById('emergency-contact').textContent = `${emergencyContact.name} - ${emergencyContact.phone}`;
+            }
+        } catch (error) {
+            console.error('Failed to load emergency contact:', error);
+        }
+    }
+
+    async function loadBookings() {
+        try {
+            const payload = await VitacityApp.api('/bookings.php');
+            const bookings = payload.data?.bookings || [];
+            displayBookings(bookings);
+            document.getElementById('total-bookings').textContent = payload.data?.total || 0;
+            const estimatedSavings = bookings.length * 50;
+            document.getElementById('savings').textContent = formatINR(estimatedSavings);
+        } catch (error) {
+            console.error('Error loading bookings:', error);
+            document.getElementById('booking-history').innerHTML = `
+                <div class="text-center py-8">
+                    <i class="fas fa-exclamation-triangle text-red-500 text-2xl mb-2"></i>
+                    <p class="text-gray-500">Failed to load booking history</p>
+                </div>
+            `;
+        }
+    }
+
+    function displayBookings(bookings) {
+        const activeStatuses = ['active', 'pending', 'confirmed', 'reserved'];
+        const normalizeStatus = (status) => String(status || '').toLowerCase();
+        const resolveVehicle = (booking) =>
+            booking.vehicle ||
+            booking.vehicle_details ||
+            booking.user_vehicle ||
+            {};
+        const resolveVehicleLabel = (booking) => {
+            const vehicle = resolveVehicle(booking);
+            console.log("Vehicle Data:", vehicle);
+            return vehicle.number || vehicle.vehicle_number || booking.vehicle_number || 'N/A';
+        };
+        const active = bookings.filter(b => activeStatuses.includes(normalizeStatus(b.status)));
+        let history = bookings.filter(b => !activeStatuses.includes(normalizeStatus(b.status)));
+        if (history.length === 0 && bookings.length > 0) {
+            history = bookings;
+        }
+        const formatStatus = (status) => {
+            const normalized = normalizeStatus(status);
+            if (!normalized) return 'Completed';
+            return normalized.charAt(0).toUpperCase() + normalized.slice(1);
+        };
+
+        const activeContainer = document.getElementById('active-bookings');
+        activeContainer.innerHTML = active.length > 0 ? active.map(b => {
+            const vehicleLabel = resolveVehicleLabel(b);
+            return `
+            <div class="booking-card bg-gradient-to-r from-green-50 to-blue-50 border-l-4 border-green-500 rounded-xl p-6 mb-4"
+                 onclick="openBooking('${String(b.id || '').replace(/'/g, "\\'")}')"
+                 onkeydown="if(event.key==='Enter' || event.key===' '){ openBooking('${String(b.id || '').replace(/'/g, "\\'")}'); }"
+                 role="button"
+                 tabindex="0">
+                <div class="flex items-start justify-between mb-4">
+                    <div class="flex items-center space-x-4">
+                        <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-parking text-green-600"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-800 text-lg">${b.code || `Booking #${b.id}`}</h4>
+                            <p class="text-gray-600">${b.zone_name} - Slot ${b.slot_number || b.slot_id}</p>
+                            <p class="text-gray-500 text-sm">Vehicle: ${vehicleLabel}</p>
+                        </div>
+                    </div>
+                    <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-medium">${formatStatus(b.status)}</span>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <div class="flex items-center space-x-4">
+                        <div class="flex items-center space-x-2">
+                            <i class="fas fa-clock text-gray-500"></i>
+                            <span class="text-gray-600">Until: ${new Date(b.end || b.exit_time || b.booking_time).toLocaleString()}</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <i class="fas fa-rupee-sign text-green-600"></i>
+                            <span class="text-green-600 font-medium">${formatINR(b.total_cost || 0)}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        }).join('') : '<div class="text-center py-8 text-gray-500">No active bookings.</div>';
+
+        const historyContainer = document.getElementById('booking-history');
+        historyContainer.innerHTML = history.length > 0 ? history.slice(0, 5).map(b => {
+            const vehicleLabel = resolveVehicleLabel(b);
+            return `
+            <div class="flex items-center justify-between p-4 bg-gray-50 rounded-xl mb-3 hover:bg-gray-100 transition">
+                <div class="flex items-center space-x-4">
+                    <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-check-circle text-blue-600"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-medium text-gray-800">${b.zone_name}</h4>
+                        <p class="text-sm text-gray-600">${new Date(b.start || b.booking_time).toLocaleDateString()} | ${vehicleLabel}</p>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <p class="font-bold text-gray-800">${formatINR(b.total_cost || 0)}</p>
+                    <p class="text-sm text-green-600">${formatStatus(b.status)}</p>
+                </div>
+            </div>
+        `;
+        }).join('') : `
+            <div class="text-center py-8">
+                <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-history text-gray-400 text-2xl"></i>
+                </div>
+                <p class="text-gray-500 text-lg mb-2">No booking history</p>
+                <p class="text-gray-400 text-sm">Your completed bookings will appear here</p>
+            </div>
+        `;
+    }
+
+    function openBooking(bookingId) {
+        if (!bookingId) {
+            return;
+        }
+        window.location.href = `booking-details.html?id=${encodeURIComponent(bookingId)}`;
+    }
+
+    async function sendGPSLocation() {
+        if (!navigator.geolocation) {
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(async (position) => {
+            try {
+                await VitacityApp.api('/gps/update.php', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        latitude: position.coords.latitude,
+                        longitude: position.coords.longitude,
+                        speed: position.coords.speed != null ? (position.coords.speed * 3.6) : null
+                    })
+                });
+            } catch (error) {
+                console.error('GPS update failed:', error);
+            }
+        }, (error) => {
+            console.warn('Geolocation unavailable:', error.message);
+        }, {
+            enableHighAccuracy: false,
+            timeout: 5000,
+            maximumAge: 60000
+        });
+    }
+
+    async function loadUNSAnalytics() {
+        try {
+            const response = await safeFetch(`${API_URL}/api/uns_analytics.php`, { credentials: 'same-origin' });
+            const data = await response.json();
+
+            const trendMarkup = `
+                <div class="p-4 bg-purple-50 rounded-xl">
+                    <p class="text-sm text-gray-600 mb-2">Traffic Trend</p>
+                    <p class="text-2xl font-bold text-purple-700">${(data.trend || []).length}</p>
+                    <p class="text-sm text-gray-500">active hourly buckets today</p>
+                </div>
+            `;
+
+            const peakHours = (data.peak_times || []).map(item => `${item.hour}:00`).join(', ') || 'No peaks yet';
+            const peakMarkup = `
+                <div class="p-4 bg-blue-50 rounded-xl">
+                    <p class="text-sm text-gray-600 mb-2">Peak Hours</p>
+                    <p class="text-lg font-bold text-blue-700">${peakHours}</p>
+                </div>
+            `;
+
+            const speedMarkup = `
+                <div class="p-4 bg-green-50 rounded-xl">
+                    <p class="text-sm text-gray-600 mb-2">Average Speed</p>
+                    <p class="text-2xl font-bold text-green-700">${Number(data.avg_speed || 0).toFixed(1)} km/h</p>
+                </div>
+            `;
+
+            const alertSummary = (data.alerts || []).slice(0, 2).map(alert => `<div class="text-sm text-red-700">${alert.zone_name}: ${alert.density} vehicles</div>`).join('') || '<div class="text-sm text-gray-500">No active congestion alerts</div>';
+            const alertsMarkup = `
+                <div class="p-4 bg-red-50 rounded-xl">
+                    <p class="text-sm text-gray-600 mb-2">Alerts</p>
+                    ${alertSummary}
+                </div>
+            `;
+
+            document.getElementById('uns-trend').innerHTML = trendMarkup;
+            document.getElementById('uns-peak').innerHTML = peakMarkup;
+            document.getElementById('uns-speed').innerHTML = speedMarkup;
+            document.getElementById('uns-alerts').innerHTML = alertsMarkup;
+        } catch (error) {
+            console.error('Error loading UNS analytics:', error);
+            const fallback = '<div class="p-4 bg-gray-50 rounded-xl text-sm text-gray-500">UNS analytics unavailable</div>';
+            document.getElementById('uns-trend').innerHTML = fallback;
+            document.getElementById('uns-peak').innerHTML = fallback;
+            document.getElementById('uns-speed').innerHTML = fallback;
+            document.getElementById('uns-alerts').innerHTML = fallback;
+        }
+    }
+
+    function logout() {
+        VitacityApp.logout('index.html');
+    }
+
+    function toggleMobileMenu() {
+        const menu = document.getElementById('mobile-menu');
+        menu.classList.toggle('hidden');
+    }
+
+    async function openUserQrModal() {
+        const modal = document.getElementById('user-qr-modal');
+        modal.classList.remove('hidden');
+
+        try {
+            const selectedVehicleId = localStorage.getItem('vitacity_vehicle_id') || '';
+            const query = selectedVehicleId ? `?vehicle_id=${encodeURIComponent(selectedVehicleId)}` : '';
+            const payload = await VitacityApp.api(`/user/get_qr.php${query}`);
+            const qrSrc = payload.data?.qr_image_url;
+            if (!qrSrc) {
+                throw new Error('QR image missing');
+            }
+
+            if (payload.data?.vehicle_id) {
+                localStorage.setItem('vitacity_vehicle_id', payload.data.vehicle_id);
+            }
+
+            document.getElementById('user-qr-image').src = qrSrc;
+            const rawToken = payload.data?.token || payload.data?.qr_payload || 'QR ready';
+            let formattedToken = String(rawToken);
+            if (rawToken && typeof rawToken === 'object') {
+                formattedToken = JSON.stringify(rawToken, null, 2);
+            } else {
+                try {
+                    const parsedToken = JSON.parse(String(rawToken));
+                    if (parsedToken && typeof parsedToken === 'object') {
+                        formattedToken = JSON.stringify(parsedToken, null, 2);
+                    }
+                } catch (error) {
+                    // Keep raw token text when payload is not JSON
+                }
+            }
+            document.getElementById('user-qr-token').textContent = formattedToken;
+        } catch (error) {
+            document.getElementById('user-qr-token').textContent = error.message || 'Failed to load QR';
+            console.error('QR load error:', error);
+        }
+    }
+
+    function closeUserQrModal() {
+        document.getElementById('user-qr-modal').classList.add('hidden');
+    }
+
+    document.addEventListener('click', function(event) {
+        const menu = document.getElementById('mobile-menu');
+        const button = event.target.closest('button[onclick="toggleMobileMenu()"]');
+
+        if (!menu.classList.contains('hidden') && !button && !event.target.closest('.sidebar')) {
+            menu.classList.add('hidden');
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', async function() {
+        const user = await VitacityApp.requireSession({ redirectTo: 'login.html' });
+        if (!user) {
+            return;
+        }
+
+        applyUserProfile(user);
+        await Promise.all([loadBookings(), loadEmergencyContact(), loadUNSAnalytics()]);
+        sendGPSLocation();
+    });
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+

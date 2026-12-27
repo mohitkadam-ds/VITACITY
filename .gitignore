@@ -1,0 +1,37 @@
+# Environment files. Keep the committed template only.
+.env
+.env.*
+!.env.example
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Dependencies
+vendor/
+node_modules/
+
+# Logs and runtime state
+*.log
+*.log.*
+tmp_sessions/
+tmp_cache/
+
+# Local application settings and generated files
+api/uns_settings.json
+uns_settings.json
+*.sql.gz
+*.dump
+*.sqlite
+*.sqlite3
+*.cache
+screenshots/*.local.*
+
+# Local installers and archives
+*.exe
+*.msi
+*.zip
+*.rar
+*.7z

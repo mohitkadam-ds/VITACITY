@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNS AI Module - VITACITY</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 45%, #0ea5e9 100%);
+            min-height: 100vh;
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(16px);
+            border-radius: 20px;
+            box-shadow: 0 12px 30px rgba(16, 26, 63, 0.25);
+        }
+        .live-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 999px;
+            background: #22c55e;
+            animation: blink 1.2s infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6); }
+            50% { opacity: 0.35; box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+        }
+        iframe {
+            width: 100%;
+            height: 380px;
+            border: none;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.08);
+        }
+    </style>
+    <script src="/VITACITY/public/assets/js/security.js"></script>
+</head>
+<body class="p-4 md:p-8 text-white">
+    <div class="max-w-7xl mx-auto space-y-5">
+        <header class="glass p-6 flex flex-wrap gap-4 items-center justify-between">
+            <div>
+                <p class="text-sm uppercase tracking-wide text-white/80">Urban Navigation System</p>
+                <h1 class="text-3xl font-extrabold">UNS AI Module</h1>
+                <p class="text-white/80">Hybrid congestion intelligence with ML, GIS heatmaps, and optimized routing.</p>
+            </div>
+            <div class="flex items-center gap-2 text-sm">
+                <span class="live-dot"></span>
+                <span>Live Monitoring</span>
+            </div>
+            <div class="flex gap-2">
+                <a href="../dashboard.html" class="px-4 py-2 bg-white/20 rounded-xl hover:bg-white/30 transition">User Dashboard</a>
+                <a href="../../private/uns-admin.php" class="px-4 py-2 bg-white/20 rounded-xl hover:bg-white/30 transition">Admin Panel</a>
+            </div>
+        </header>
+
+        <section class="grid md:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="glass p-5">
+                <p class="text-white/70 text-sm">Live GPS Users</p>
+                <p id="active-users" class="text-3xl font-bold mt-1">0</p>
+            </div>
+            <div class="glass p-5">
+                <p class="text-white/70 text-sm">Congestion Status</p>
+                <p id="congestion-level" class="text-3xl font-bold mt-1">LOW</p>
+                <p id="congestion-source" class="text-xs text-white/70 mt-2">Source: rule</p>
+            </div>
+            <div class="glass p-5">
+                <p class="text-white/70 text-sm">Best Zone Suggestion</p>
+                <p id="best-zone" class="text-2xl font-bold mt-1">Checking...</p>
+                <p id="best-zone-meta" class="text-xs text-white/70 mt-2">-</p>
+            </div>
+            <div class="glass p-5">
+                <p class="text-white/70 text-sm">Learning Feedback (24h)</p>
+                <p id="cluster-count" class="text-3xl font-bold mt-1">0</p>
+            </div>
+        </section>
+
+        <section class="glass p-5">
+            <div class="flex flex-wrap gap-2 items-center justify-between mb-4">
+                <h2 class="text-xl font-semibold"><i class="fa-solid fa-map-location-dot mr-2"></i>Live Map</h2>
+                <div class="flex gap-2 text-sm">
+                    <a href="uns-map.html" class="px-3 py-2 bg-white/20 rounded-xl hover:bg-white/30 transition">Map</a>
+                    <a href="uns-analytics.html" class="px-3 py-2 bg-white/20 rounded-xl hover:bg-white/30 transition">Analytics</a>
+                    <a href="uns-history.html" class="px-3 py-2 bg-white/20 rounded-xl hover:bg-white/30 transition">History</a>
+                    <a href="uns-settings.html" class="px-3 py-2 bg-white/20 rounded-xl hover:bg-white/30 transition">Settings</a>
+                </div>
+            </div>
+            <iframe src="uns-map.html" title="UNS Live Map"></iframe>
+        </section>
+
+        <section class="glass p-5">
+            <h2 class="text-xl font-semibold mb-3"><i class="fa-solid fa-brain mr-2"></i>AI Insights</h2>
+            <div id="insights" class="grid md:grid-cols-2 gap-3 text-sm"></div>
+        </section>
+    </div>
+
+    <script src="../assets/js/session.js"></script>
+    <script>
+        const API_BASE = '/VITACITY/api/uns';
+        const UNS_STREAM_API = '/VITACITY/api/uns/stream.php';
+        let unsEventSource = null;
+
+        function safeFetch(url, options = {}) {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 7000);
+            return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timeout));
+        }
+
+        async function loadSignals() {
+            const [gpsRes, predRes, bestRes, analyticsRes] = await Promise.all([
+                safeFetch(`${API_BASE}/gps_log.php?minutes=20&limit=1800`),
+                safeFetch(`${API_BASE}/predict.php?hybrid=1`),
+                safeFetch(`${API_BASE}/best-zone.php`),
+                safeFetch(`${API_BASE}/analytics.php`)
+            ]);
+
+            const gps = await gpsRes.json();
+            const pred = await predRes.json();
+            const best = await bestRes.json();
+            const analytics = await analyticsRes.json();
+
+            const points = gps.data?.points || [];
+            const users = new Set(points.map(p => p.user_id)).size;
+            document.getElementById('active-users').textContent = String(users);
+
+            const p = pred.data || {};
+            document.getElementById('congestion-level').textContent = String(p.congestion || 'low').toUpperCase();
+            document.getElementById('congestion-source').textContent = `Source: ${p.source || 'rule'}`;
+
+            const bestZone = best.data?.best_zone || null;
+            document.getElementById('best-zone').textContent = bestZone ? bestZone.zone_name : 'No recommendation';
+            document.getElementById('best-zone-meta').textContent = bestZone
+                ? `${bestZone.congestion_level} congestion | ETA ${bestZone.eta_minutes ?? '-'} min`
+                : 'No zone recommendation available';
+
+            const feedback = analytics.feedback_loop || analytics.data?.feedback_loop || [];
+            document.getElementById('cluster-count').textContent = String(feedback.length);
+
+            const insights = [];
+            if (best.data?.message) insights.push(best.data.message);
+            if (String(p.congestion || '').toLowerCase() === 'high') insights.push('High congestion predicted. Start trip early to avoid delays.');
+            if (users < 5) insights.push('Low GPS participation detected. Rule engine fallback remains active.');
+            if (!insights.length) insights.push('Traffic load stable. Continue live monitoring from map view.');
+            document.getElementById('insights').innerHTML = insights.map(item => `<div class="bg-white/10 rounded-lg p-3">${item}</div>`).join('');
+        }
+
+        function connectUnsStream() {
+            if (!window.EventSource) return;
+            if (unsEventSource) unsEventSource.close();
+            unsEventSource = new EventSource(UNS_STREAM_API);
+            unsEventSource.addEventListener('uns_update', () => {
+                loadSignals().catch((error) => console.error('UNS stream refresh failed', error));
+            });
+            unsEventSource.onerror = () => {
+                if (unsEventSource) {
+                    unsEventSource.close();
+                    unsEventSource = null;
+                }
+            };
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = await VitacityApp.requireSession({ redirectTo: '../login.html' });
+            if (!user) return;
+
+            await loadSignals();
+            setInterval(loadSignals, 15000);
+            connectUnsStream();
+        });
+    </script>
+</body>
+</html>
